@@ -1,0 +1,13 @@
+build/
+build-*/
+out/
+.cache/
+.vs/
+.idea/
+.vscode/
+CMakeUserPresets.json
+compile_commands.json
+*.user
+*.autosave
+*.odontary/
+.DS_Store

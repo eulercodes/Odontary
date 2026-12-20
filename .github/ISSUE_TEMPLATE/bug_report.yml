@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a reproducible problem in Odontary
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach real patient images, DICOM files, project databases or screenshots showing patient data.
+        Use synthetic or fully anonymised material only.
+  - type: input
+    id: version
+    attributes:
+      label: Odontary version or commit
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows 10/11, Ubuntu/Debian, Other Linux, macOS Apple Silicon, macOS Intel]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs (remove any identifying information)

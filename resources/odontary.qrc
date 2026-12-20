@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="icons/app-icon-128.png">../assets/icons/app-icon-128.png</file>
+        <file alias="icons/app-icon-256.png">../assets/icons/app-icon-256.png</file>
+        <file alias="icons/app-icon-512.png">../assets/icons/app-icon-512.png</file>
+    </qresource>
+</RCC>

@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - Unreleased
+
+### Added
+- Repository foundation: documentation, ADRs, CMake build, CMake presets, GitHub Actions workflows, issue and pull request templates.
+- Branding assets derived from the supplied Odontary logo: logo variants, application icons (PNG, ICO, ICNS), banners, social preview.
+- Qt 6 Widgets main window with dockable image repository and properties panels, toolbar, menus, dark and light themes, splash screen and About dialog.
+- Local projects stored as `<name>.odontary/` folders with a SQLite database, versioned migrations, audit log, database backup and restore.
+- Image import for PNG, JPEG, TIFF and uncompressed monochrome DICOM (files, folders, drag and drop) with SHA-256 duplicate detection, integrity verification, quality heuristics and DICOM identifying-tag detection.
+- Image viewer with zoom, pan, fit-to-window and original-size modes.
+- GoogleTest suite (47 tests) using synthetic data only.

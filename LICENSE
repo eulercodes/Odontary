@@ -1,0 +1,11 @@
+Odontary — license not yet selected
+
+The maintainer (Ehsan Asgharzadeh) has not yet chosen an open-source license for this project.
+Until a license is added to this file, all rights are reserved and the code must not be
+redistributed or reused under any assumed license.
+
+A license must be chosen and this file replaced before any public distribution of binaries or
+source releases. Candidate licenses commonly used for scientific desktop software include
+Apache-2.0, GPL-3.0-or-later and MIT. Note that Qt's licensing (LGPLv3 / GPL / commercial) and the
+licenses of DCMTK (BSD-style) and any future dependencies constrain which choices and which
+distribution methods (for example static linking of Qt) are compatible.

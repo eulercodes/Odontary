@@ -1,0 +1,42 @@
+name: Build macOS
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.5.3
+          host: mac
+          target: desktop
+          cache: true
+      - name: Configure (DICOM disabled until a pinned DCMTK build is added)
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DODONTARY_WITH_DCMTK=OFF
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+      - name: Build
+        run: |
+          brew install ninja
+          cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+        env:
+          QT_QPA_PLATFORM: offscreen
+      - name: Package app bundle
+        run: |
+          macdeployqt build/app/odontary.app -dmg
+          mkdir dist
+          cp build/app/odontary.dmg dist/Odontary.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odontary-macos-arm64
+          path: dist
+          if-no-files-found: error

@@ -1,0 +1,25 @@
+add_library(odontary_core STATIC
+    domain/ImageRecord.cpp
+    infrastructure/Hashing.cpp
+    infrastructure/Database.cpp
+    infrastructure/DicomReader.cpp
+    infrastructure/ImageImporter.cpp
+    application/ProjectService.cpp
+)
+target_include_directories(odontary_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(odontary_core PUBLIC Qt6::Core Qt6::Gui Qt6::Sql)
+odontary_warnings(odontary_core)
+if(ODONTARY_HAS_DCMTK)
+    target_compile_definitions(odontary_core PUBLIC ODONTARY_WITH_DCMTK)
+    target_include_directories(odontary_core SYSTEM PUBLIC ${DCMTK_INCLUDE_DIRS})
+    target_link_libraries(odontary_core PUBLIC ${DCMTK_LIBRARIES})
+endif()
+
+add_library(odontary_ui STATIC
+    presentation/Theme.cpp
+    presentation/ImageViewer.cpp
+    presentation/AboutDialog.cpp
+    presentation/MainWindow.cpp
+)
+target_link_libraries(odontary_ui PUBLIC odontary_core Qt6::Widgets)
+odontary_warnings(odontary_ui)
