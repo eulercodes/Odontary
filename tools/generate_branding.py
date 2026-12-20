@@ -92,36 +92,37 @@ def font(sz, bold=False):
             return ImageFont.truetype(p, sz)
     return ImageFont.load_default()
 
-# Stylised, synthetic dental-arch illustration (not a radiograph, no patient data).
-def arch_geometry(x0, y0, w, h):
-    teeth = []
-    for row, sign in ((0, -1), (1, 1)):
-        for i in range(16):
-            t = (i + 0.5) / 16
-            ang = math.pi * (0.1 + 0.8 * t)
-            x = x0 + w/2 - math.cos(ang) * w/2
-            y = y0 + h/2 + sign * (0.12*h + math.sin(ang) * h * 0.32) * (1 if row else 1) - sign*h*0.0
-            tw = w/22 * (1.0 + 0.5 * math.sin(math.pi * t))
-            th = h/6.2
-            teeth.append((x - tw/2, y - th/2 if row == 0 else y - th/2, tw, th))
-    return teeth
+SAMPLE = Image.open(A("samples", "sample-opg.png")).convert("L")
 
-def draw_arch_png(d, x0, y0, w, h, alpha=255):
-    d.rounded_rectangle((x0, y0, x0+w, y0+h), radius=14, fill=(8, 20, 33), outline=(30, 62, 90), width=2)
-    for (x, y, tw, th) in arch_geometry(x0, y0, w, h):
-        d.rounded_rectangle((x, y, x+tw, y+th), radius=int(tw/3), outline=(120, 150, 175), width=2, fill=(26, 48, 70))
-    boxes = [(0.20, 0.18), (0.62, 0.62), (0.80, 0.20)]
-    for fx, fy in boxes:
-        bx, by = x0 + w*fx, y0 + h*fy
-        d.rectangle((bx, by, bx + w*0.075, by + h*0.2), outline=TEAL, width=3)
+def sample_box(x0, y0, w, h):
+    r = SAMPLE.width / SAMPLE.height
+    bw, bh = (w, w / r) if w / h < r else (h * r, h)
+    return x0 + (w - bw) / 2, y0 + (h - bh) / 2, bw, bh
+
+def sample_b64():
+    buf = io.BytesIO()
+    SAMPLE.save(buf, "JPEG", quality=88)
+    return base64.b64encode(buf.getvalue()).decode()
+
+SAMPLE_B64 = sample_b64()
 
 def draw_arch_svg(x0, y0, w, h):
-    s = (f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="14" fill="#081421" stroke="#1e3e5a" stroke-width="2"/>')
-    for (x, y, tw, th) in arch_geometry(x0, y0, w, h):
-        s += f'<rect x="{x:.1f}" y="{y:.1f}" width="{tw:.1f}" height="{th:.1f}" rx="{tw/3:.1f}" fill="#1a3046" stroke="#7896af" stroke-width="2"/>'
-    for fx, fy in [(0.20, 0.18), (0.62, 0.62), (0.80, 0.20)]:
-        s += f'<rect x="{x0+w*fx:.1f}" y="{y0+h*fy:.1f}" width="{w*0.075:.1f}" height="{h*0.2:.1f}" fill="none" stroke="#16d0dc" stroke-width="3"/>'
-    return s
+    x, y, bw, bh = sample_box(x0, y0, w, h)
+    cid = "c%d%d" % (int(x0), int(y0))
+    return (f'<clipPath id="{cid}"><rect x="{x:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="14"/></clipPath>'
+            f'<image x="{x:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" clip-path="url(#{cid})" '
+            f'href="data:image/jpeg;base64,{SAMPLE_B64}"/>'
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="14" fill="none" stroke="#1e3e5a" stroke-width="2"/>')
+
+def paste_sample(canvas, x0, y0, w, h):
+    x, y, bw, bh = sample_box(x0, y0, w, h)
+    bw, bh = int(round(bw)), int(round(bh))
+    tile = SAMPLE.resize((bw, bh), Image.LANCZOS).convert("RGBA")
+    mask = Image.new("L", (bw, bh), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, bw - 1, bh - 1), radius=14, fill=255)
+    canvas.paste(tile, (int(round(x)), int(round(y))), mask)
+    ImageDraw.Draw(canvas).rounded_rectangle((int(round(x)), int(round(y)), int(round(x)) + bw - 1, int(round(y)) + bh - 1),
+                                             radius=14, outline=(30, 62, 90), width=2)
 
 def banner_svg(W, H, logo_px, arch):
     ax, ay, aw, ah = arch
@@ -152,7 +153,7 @@ g = ImageDraw.Draw(png)
 g.text((60, H//2 + 130 - 40 - 80), "Odontary", font=font(100, True), fill=LIGHT)
 g.text((64, H//2 + 130 + 20 - 28), "Better dental data. Better AI.", font=font(36), fill=TEAL)
 g.text((64, H - 60), "Open-source dental imaging annotation and dataset engineering", font=font(24), fill=MUTED)
-draw_arch_png(g, 700, 150, 520, 340)
+paste_sample(png, 700, 150, 520, 340)
 png.convert("RGB").save(A("social", "social-preview.png"), optimize=True)
 assert Image.open(A("social", "social-preview.png")).size == (1280, 640)
 print("ok")

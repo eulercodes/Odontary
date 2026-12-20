@@ -14,3 +14,4 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Image import for PNG, JPEG, TIFF and uncompressed monochrome DICOM (files, folders, drag and drop) with SHA-256 duplicate detection, integrity verification, quality heuristics and DICOM identifying-tag detection.
 - Image viewer with zoom, pan, fit-to-window and original-size modes.
 - GoogleTest suite (47 tests) using synthetic data only.
+- Sample panoramic radiograph (`assets/samples/`) used in banners, social preview and screenshots; provenance and license unverified.

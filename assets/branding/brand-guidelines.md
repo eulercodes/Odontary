@@ -11,7 +11,7 @@ The mark is the supplied orbital-ring tooth (`logo-source.png`, 1254 × 1254 RGB
 | `logo-on-light.png` | Mark for light backgrounds (tooth recolored navy) |
 | `logo.svg`, `logo-dark.svg`, `logo-light.svg`, `icon.svg` | SVG wrappers with the PNG artwork embedded; **not true vector paths** |
 | `../icons/app-icon.*` | Rounded-square navy app icon: PNG 16–512 and 1024, ICO, ICNS |
-| `../banners/*.svg`, `../social/social-preview.*` | README/GitHub banners; social preview PNG is exactly 1280 × 640 |
+| `../banners/*.svg`, `../social/social-preview.*` | README/GitHub banners; social preview PNG is exactly 1280 × 640. They embed the sample radiograph from `../samples/` (provenance unverified) |
 
 ## Usage
 - Keep clear space around the mark of at least 10% of its width.

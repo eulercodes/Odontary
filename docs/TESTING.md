@@ -1,6 +1,6 @@
 # Testing
 
-GoogleTest, one executable (`odontary_tests`), synthetic data only. Tests run headless with `QT_QPA_PLATFORM=offscreen`.
+GoogleTest, one executable (`odontary_tests`), synthetic data only (the sample radiograph in `assets/samples/` is not used by tests). Tests run headless with `QT_QPA_PLATFORM=offscreen`.
 
 ```bash
 cmake --build build

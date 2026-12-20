@@ -28,9 +28,11 @@ Odontary is at version **0.1.0 (Phase 0 and the core of Phase 1)**. Only the ite
 
 ## Screenshots
 
-The screenshot below shows the real interface displaying a synthetic generated test image. It is not a radiograph and contains no patient data.
+Real interface captures with a demo project and one sample panoramic radiograph (license and provenance not yet verified; see [assets/samples/README.md](assets/samples/README.md)).
 
-![Odontary main window](assets/screenshots/main-window-dark.png)
+![Odontary main window, dark theme](assets/screenshots/main-window-dark.png)
+
+![Odontary main window, light theme](assets/screenshots/main-window-light.png)
 
 ## Supported platforms
 
