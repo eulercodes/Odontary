@@ -58,6 +58,47 @@ const QVector<Migration>& migrations()
                             "action TEXT NOT NULL, entity TEXT NOT NULL, entity_id INTEGER, detail TEXT)"),
              QStringLiteral("CREATE INDEX idx_audit_entity ON audit_log(entity, entity_id)"),
          }},
+        {2,
+         {
+             QStringLiteral("CREATE TABLE annotations ("
+                            "id INTEGER PRIMARY KEY, "
+                            "image_id INTEGER NOT NULL REFERENCES images(id), "
+                            "category TEXT NOT NULL CHECK (category IN ('caries','impacted_tooth','periapical_lesion')), "
+                            "tooth_fdi INTEGER CHECK (tooth_fdi IS NULL OR tooth_fdi IN (%1)), "
+                            "quadrant INTEGER CHECK (quadrant IS NULL OR quadrant BETWEEN 1 AND 4), "
+                            "status TEXT NOT NULL CHECK (status IN ('present','absent','uncertain')), "
+                            "geometry_kind TEXT, geometry_json TEXT, "
+                            "confidence TEXT NOT NULL CHECK (confidence IN ('unspecified','low','medium','high')), "
+                            "notes TEXT NOT NULL DEFAULT '', "
+                            "annotator TEXT NOT NULL CHECK (length(annotator) > 0), "
+                            "image_width INTEGER NOT NULL CHECK (image_width > 0), "
+                            "image_height INTEGER NOT NULL CHECK (image_height > 0), "
+                            "created_at TEXT NOT NULL, modified_at TEXT NOT NULL, "
+                            "revision INTEGER NOT NULL CHECK (revision >= 1), "
+                            "deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0,1)), "
+                            "CHECK (status <> 'absent' OR (geometry_kind IS NULL AND geometry_json IS NULL)), "
+                            "CHECK (status <> 'present' OR (geometry_kind IS NOT NULL AND geometry_json IS NOT NULL)))")
+                 .arg(QStringLiteral(
+                     "11,12,13,14,15,16,17,18,21,22,23,24,25,26,27,28,31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48")),
+             QStringLiteral("CREATE INDEX idx_annotations_image ON annotations(image_id, deleted)"),
+             QStringLiteral("CREATE INDEX idx_annotations_tooth ON annotations(image_id, tooth_fdi)"),
+             QStringLiteral("CREATE TABLE annotation_revisions ("
+                            "id INTEGER PRIMARY KEY, "
+                            "annotation_id INTEGER NOT NULL REFERENCES annotations(id), "
+                            "revision INTEGER NOT NULL, "
+                            "change_type TEXT NOT NULL CHECK (change_type IN ('create','update','delete','restore')), "
+                            "snapshot_json TEXT NOT NULL, "
+                            "changed_at TEXT NOT NULL, changed_by TEXT NOT NULL, "
+                            "UNIQUE (annotation_id, revision))"),
+             QStringLiteral("CREATE TABLE tooth_status ("
+                            "image_id INTEGER NOT NULL REFERENCES images(id), "
+                            "tooth_fdi INTEGER NOT NULL CHECK (tooth_fdi IN (%1)), "
+                            "status TEXT NOT NULL CHECK (status IN ('present','missing','uncertain','not_assessable')), "
+                            "modified_by TEXT NOT NULL, modified_at TEXT NOT NULL, "
+                            "PRIMARY KEY (image_id, tooth_fdi))")
+                 .arg(QStringLiteral(
+                     "11,12,13,14,15,16,17,18,21,22,23,24,25,26,27,28,31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48")),
+         }},
     };
     return all;
 }

@@ -10,9 +10,9 @@ presentation  →  application  →  domain
 
 | Layer | Path | Responsibility |
 |---|---|---|
-| domain | `src/domain` | Plain data types: `ImageRecord`, `ImportResult`, `QualityStatus`. No widgets, no SQL. |
-| infrastructure | `src/infrastructure` | `Database` (Qt SQL/SQLite, migrations, backup), `Hashing` (SHA-256), `DicomReader` (DCMTK, optional), `ImageImporter`. |
-| application | `src/application` | `ProjectService`: create/open/close projects, import orchestration, image queries, backup and restore. |
+| domain | `src/domain` | Plain data types and rules: `ImageRecord`, `ImportResult`, `QualityStatus`, FDI tooth model (`Tooth`), `BoundingBox`/`Geometry`, `Annotation` and its validation. No widgets, no SQL. |
+| infrastructure | `src/infrastructure` | `Database` (Qt SQL/SQLite, migrations, backup), `Hashing` (SHA-256), `DicomReader` (DCMTK, optional), `ImageImporter`, `AnnotationRepository` (annotations, revisions, tooth status). |
+| application | `src/application` | `ProjectService`: create/open/close projects, import orchestration, image queries, backup and restore. `AnnotationService`: annotation create/update/remove with in-memory undo and redo. |
 | presentation | `src/presentation` | `MainWindow`, `ImageViewer` (QGraphicsView), `AboutDialog`, `Theme`. |
 | app | `app/main.cpp` | Entry point, splash screen, command line. |
 

@@ -12,11 +12,11 @@ Odontary is an open-source, cross-platform desktop workstation for organizing pa
 
 ## Current status
 
-Odontary is at version **0.1.0 (Phase 0 and the core of Phase 1)**. Only the items below exist today; everything else is on the [roadmap](ROADMAP.md).
+Odontary is at version **0.1.0 (Phase 0, the core of Phase 1 and the Phase 2 data layer)**. Only the items below exist today; everything else is on the [roadmap](ROADMAP.md).
 
 | Implemented | Not yet implemented |
 |---|---|
-| Native Qt 6 main window with dockable panels, menus, toolbar, dark and light themes | Annotation tools, dental chart, FDI tooth model (Phase 2) |
+| Native Qt 6 main window with dockable panels, menus, toolbar, dark and light themes | Annotation user interface: drawing tools, overlays, dental chart widget (Phase 2; the FDI model, annotation rules, storage, revisions and undo/redo exist without UI) |
 | Local projects (create, open, close) with a SQLite database and managed image storage | Review workflow, users, adjudication (Phase 3) |
 | Versioned database migrations and database backup/restore | Datasets, patient-level splitting, YOLO/JSON/CSV export (Phase 4) |
 | Image import: PNG, JPEG, TIFF and uncompressed monochrome DICOM; single files, folders, drag and drop | ONNX Runtime inference (Phase 5) |
@@ -24,7 +24,8 @@ Odontary is at version **0.1.0 (Phase 0 and the core of Phase 1)**. Only the ite
 | Heuristic image quality status, dimension and metadata inspection | DICOM de-identification (identifying tags are only detected and flagged) |
 | DICOM identifying-tag detection and a burned-in-text review flag | Compressed DICOM transfer syntaxes, multi-frame and colour DICOM |
 | Image viewer with zoom, pan, fit to window and original size | Project configuration import/export |
-| Audit log entries for project creation and image import | Dashboard |
+| Audit log entries for project creation, image import and annotation changes |
+| Annotation engine without UI: FDI model, normalized bounding boxes, present/absent/uncertain rules, revision history, undo/redo | Dashboard |
 
 ## Screenshots
 

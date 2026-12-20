@@ -14,7 +14,16 @@ SQLite, accessed through Qt SQL. `PRAGMA foreign_keys = ON` and `synchronous = F
 
 Images are currently imported without a study or patient (`study_id` is NULL). Patient-level dataset splitting (Phase 4) requires patient assignment, which has no interface yet.
 
-Annotation, revision, review, dataset, split and prediction tables will arrive as new migrations in the phases that implement them.
+Review, dataset, split and prediction tables will arrive as new migrations in the phases that implement them.
+
+## Version 2 (annotation foundation)
+| Table | Purpose |
+|---|---|
+| `annotations` | One row per annotation: `image_id`, `category` (caries, impacted_tooth, periapical_lesion), optional `tooth_fdi` (the 32 permanent FDI numbers) and `quadrant`, `status` (present, absent, uncertain), `geometry_kind` + `geometry_json` (normalized bounding box `{x,y,w,h}` in 0..1), `confidence`, `notes`, `annotator`, original `image_width`/`image_height`, timestamps, `revision`, soft-delete flag `deleted`. |
+| `annotation_revisions` | Immutable JSON snapshot for every create, update, delete and restore, with `changed_by` and `changed_at`; unique per `(annotation_id, revision)`. |
+| `tooth_status` | Per-image tooth state (present, missing, uncertain, not_assessable), one row per `(image_id, tooth_fdi)`. A tooth with no row has not been assessed. |
+
+Database `CHECK` constraints enforce, independently of application code: an `absent` annotation has no geometry, a `present` annotation has geometry, FDI numbers are valid, and category/status/confidence values are from the allowed sets. Annotations are never physically deleted; removal sets `deleted = 1` and records a revision.
 
 ## Backups
 `VACUUM INTO` produces a consistent copy. Restoring validates that the backup opens and migrates, keeps the current database as `backups/pre-restore-*.db`, then swaps files.

@@ -15,8 +15,13 @@ add_executable(odontary_tests
     unit/HashingTest.cpp
     unit/DatabaseTest.cpp
     unit/QualityTest.cpp
+    unit/ToothTest.cpp
+    unit/GeometryTest.cpp
+    unit/AnnotationValidationTest.cpp
     integration/ProjectTest.cpp
     integration/ImportTest.cpp
+    integration/AnnotationRepositoryTest.cpp
+    integration/AnnotationServiceTest.cpp
     integration/DicomImportTest.cpp
     gui/MainWindowTest.cpp
 )

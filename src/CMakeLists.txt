@@ -1,10 +1,15 @@
 add_library(odontary_core STATIC
     domain/ImageRecord.cpp
+    domain/Tooth.cpp
+    domain/Geometry.cpp
+    domain/Annotation.cpp
     infrastructure/Hashing.cpp
     infrastructure/Database.cpp
     infrastructure/DicomReader.cpp
     infrastructure/ImageImporter.cpp
+    infrastructure/AnnotationRepository.cpp
     application/ProjectService.cpp
+    application/AnnotationService.cpp
 )
 target_include_directories(odontary_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(odontary_core PUBLIC Qt6::Core Qt6::Gui Qt6::Sql)

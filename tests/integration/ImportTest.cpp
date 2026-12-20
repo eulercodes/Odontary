@@ -17,7 +17,7 @@ using domain::ImportResult;
 namespace
 {
 
-struct Fixture : ::testing::Test {
+struct ImportFixture : ::testing::Test {
     QTemporaryDir dir;
     ProjectService project;
 
@@ -44,7 +44,7 @@ struct Fixture : ::testing::Test {
 
 } // namespace
 
-TEST_F(Fixture, ImportsPngWithMetadata)
+TEST_F(ImportFixture, ImportsPngWithMetadata)
 {
     ASSERT_TRUE(support::savePng(support::syntheticImage(1500, 700), src(QStringLiteral("a.png"))));
     const auto results = project.importPaths({src(QStringLiteral("a.png"))});
@@ -62,7 +62,7 @@ TEST_F(Fixture, ImportsPngWithMetadata)
     EXPECT_FALSE(rec->burnedInTextReviewed);
 }
 
-TEST_F(Fixture, ImportsJpeg)
+TEST_F(ImportFixture, ImportsJpeg)
 {
     ASSERT_TRUE(QDir().mkpath(dir.filePath(QStringLiteral("src"))));
     ASSERT_TRUE(support::syntheticImage(1300, 650).save(src(QStringLiteral("b.jpg")), "JPEG", 90));
@@ -72,7 +72,7 @@ TEST_F(Fixture, ImportsJpeg)
     EXPECT_EQ(project.image(results[0].imageId)->format, QStringLiteral("JPEG"));
 }
 
-TEST_F(Fixture, ImportsTiffWhenPluginAvailable)
+TEST_F(ImportFixture, ImportsTiffWhenPluginAvailable)
 {
     if (!QImageReader::supportedImageFormats().contains("tiff"))
         GTEST_SKIP() << "Qt TIFF plugin not available";
@@ -84,7 +84,7 @@ TEST_F(Fixture, ImportsTiffWhenPluginAvailable)
     EXPECT_EQ(project.image(results[0].imageId)->format, QStringLiteral("TIFF"));
 }
 
-TEST_F(Fixture, DuplicateContentDetectedByHashRegardlessOfName)
+TEST_F(ImportFixture, DuplicateContentDetectedByHashRegardlessOfName)
 {
     ASSERT_TRUE(support::savePng(support::syntheticImage(1200, 600), src(QStringLiteral("a.png"))));
     ASSERT_TRUE(QFile::copy(src(QStringLiteral("a.png")), src(QStringLiteral("renamed copy.png"))));
@@ -97,7 +97,7 @@ TEST_F(Fixture, DuplicateContentDetectedByHashRegardlessOfName)
     EXPECT_EQ(storedFileCount(), 1);
 }
 
-TEST_F(Fixture, OriginalIsPreservedAndStoredCopyIsIdentical)
+TEST_F(ImportFixture, OriginalIsPreservedAndStoredCopyIsIdentical)
 {
     const QString source = src(QStringLiteral("a.png"));
     ASSERT_TRUE(support::savePng(support::syntheticImage(1200, 600), source));
@@ -111,7 +111,7 @@ TEST_F(Fixture, OriginalIsPreservedAndStoredCopyIsIdentical)
     EXPECT_EQ(infra::sha256OfFile(project.absolutePath(rec->originalPath)), before);
 }
 
-TEST_F(Fixture, StoredPathsAreRelative)
+TEST_F(ImportFixture, StoredPathsAreRelative)
 {
     ASSERT_TRUE(support::savePng(support::syntheticImage(1200, 600), src(QStringLiteral("a.png"))));
     const auto results = project.importPaths({src(QStringLiteral("a.png"))});
@@ -121,7 +121,7 @@ TEST_F(Fixture, StoredPathsAreRelative)
     EXPECT_FALSE(QFileInfo(rec->displayPath).isAbsolute());
 }
 
-TEST_F(Fixture, CorruptImageFailsCleanly)
+TEST_F(ImportFixture, CorruptImageFailsCleanly)
 {
     ASSERT_TRUE(support::writeBytes(src(QStringLiteral("bad.png")), "\x89PNG\r\n\x1a\nnot really a png"));
     const auto results = project.importPaths({src(QStringLiteral("bad.png"))});
@@ -132,7 +132,7 @@ TEST_F(Fixture, CorruptImageFailsCleanly)
     EXPECT_EQ(storedFileCount(), 0);
 }
 
-TEST_F(Fixture, UnsupportedExtensionFails)
+TEST_F(ImportFixture, UnsupportedExtensionFails)
 {
     ASSERT_TRUE(support::writeBytes(src(QStringLiteral("notes.txt")), "hello"));
     const auto results = project.importPaths({src(QStringLiteral("notes.txt"))});
@@ -140,14 +140,14 @@ TEST_F(Fixture, UnsupportedExtensionFails)
     EXPECT_EQ(results[0].status, ImportResult::Status::Failed);
 }
 
-TEST_F(Fixture, MissingFileFails)
+TEST_F(ImportFixture, MissingFileFails)
 {
     const auto results = project.importPaths({src(QStringLiteral("nope.png"))});
     ASSERT_EQ(results.size(), 1);
     EXPECT_EQ(results[0].status, ImportResult::Status::Failed);
 }
 
-TEST_F(Fixture, FolderImportIsRecursiveAndSkipsUnsupportedFiles)
+TEST_F(ImportFixture, FolderImportIsRecursiveAndSkipsUnsupportedFiles)
 {
     ASSERT_TRUE(support::savePng(support::syntheticImage(1200, 600, 0), src(QStringLiteral("a.png"))));
     ASSERT_TRUE(support::savePng(support::syntheticImage(1200, 600, 1), src(QStringLiteral("nested/deeper/b.png"))));
@@ -157,7 +157,7 @@ TEST_F(Fixture, FolderImportIsRecursiveAndSkipsUnsupportedFiles)
     EXPECT_EQ(project.imageCount(), 2);
 }
 
-TEST_F(Fixture, ProgressCallbackCanCancel)
+TEST_F(ImportFixture, ProgressCallbackCanCancel)
 {
     for (int i = 0; i < 3; ++i)
         ASSERT_TRUE(support::savePng(support::syntheticImage(1200, 600, i), src(QStringLiteral("i%1.png").arg(i))));
@@ -167,7 +167,7 @@ TEST_F(Fixture, ProgressCallbackCanCancel)
     EXPECT_EQ(project.imageCount(), static_cast<int>(results.size()));
 }
 
-TEST_F(Fixture, ImportWritesAuditEntry)
+TEST_F(ImportFixture, ImportWritesAuditEntry)
 {
     ASSERT_TRUE(support::savePng(support::syntheticImage(1200, 600), src(QStringLiteral("a.png"))));
     ASSERT_EQ(project.importPaths({src(QStringLiteral("a.png"))}).size(), 1);
@@ -177,7 +177,7 @@ TEST_F(Fixture, ImportWritesAuditEntry)
     EXPECT_EQ(q.value(0).toInt(), 1);
 }
 
-TEST_F(Fixture, QualityRecordedForDarkImage)
+TEST_F(ImportFixture, QualityRecordedForDarkImage)
 {
     ASSERT_TRUE(support::savePng(support::uniformImage(1500, 700, 3), src(QStringLiteral("dark.png"))));
     const auto results = project.importPaths({src(QStringLiteral("dark.png"))});
@@ -185,7 +185,7 @@ TEST_F(Fixture, QualityRecordedForDarkImage)
     EXPECT_EQ(project.image(results[0].imageId)->quality, domain::QualityStatus::TooDark);
 }
 
-TEST_F(Fixture, ImportWithoutOpenProjectDoesNothing)
+TEST_F(ImportFixture, ImportWithoutOpenProjectDoesNothing)
 {
     ProjectService closed;
     EXPECT_TRUE(closed.importPaths({src(QStringLiteral("a.png"))}).isEmpty());

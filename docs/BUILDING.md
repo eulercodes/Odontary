@@ -12,9 +12,9 @@
 ## Verification status
 | Platform | Toolchain | Status |
 |---|---|---|
-| Ubuntu 24.04 x86_64 | GCC 13.3, Qt 6.4.2, DCMTK 3.6.7 | Configured, built, 47 of 47 tests pass (verified) |
+| Ubuntu 24.04 x86_64 | GCC 13.3, Qt 6.4.2, DCMTK 3.6.7 | Configured, built, 87 of 87 tests pass (verified) |
 | Windows 10/11 x86_64 | MSVC 2022, Qt 6.5.3 | Workflow written, not yet run; DICOM disabled in CI |
-| macOS arm64 | Apple Clang, Qt 6.5.3 | Workflow written, not yet run; DICOM disabled in CI |
+| macOS arm64 | Apple Clang, Qt 6.5.3, runner `macos-15` | Workflow written (`macos-14` was retired by GitHub), not yet run successfully; DICOM disabled in CI |
 
 ## Linux (Ubuntu / Debian)
 ```bash
