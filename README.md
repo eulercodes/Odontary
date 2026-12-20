@@ -89,7 +89,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
 ## License
 
-**No license has been selected yet.** Until the maintainer adds one, all rights are reserved. See [LICENSE](LICENSE).
+**MIT**, all rights are reserved. See [LICENSE](LICENSE).
 
 ## Citation
 
