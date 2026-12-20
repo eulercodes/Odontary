@@ -4,7 +4,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-20
 
 ### Fixed
 - macOS CI workflow: moved to the `macos-15` runner (`macos-14` was retired) and install Ninja before configuring.
@@ -19,3 +19,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Annotation foundation without UI: FDI tooth model, normalized bounding-box geometry, annotation validation (present/absent/uncertain), schema migration 2 (annotations, revisions, tooth status), annotation repository with optimistic revision checks and soft delete, in-memory undo/redo service.
 - GoogleTest suite (87 tests) using synthetic data only.
 - Sample panoramic radiograph (`assets/samples/`) used in banners, social preview and screenshots; provenance and license unverified.
+- Apache License 2.0 (`LICENSE`) and `NOTICE`.
+
+[Unreleased]: https://github.com/eulercodes/Odontary/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/eulercodes/Odontary/releases/tag/v0.1.0

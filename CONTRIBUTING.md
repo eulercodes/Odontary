@@ -1,5 +1,8 @@
 # Contributing to Odontary
 
+## License
+By contributing you agree that your contributions are licensed under the Apache License 2.0 (see `LICENSE`).
+
 ## Never commit patient data
 No real radiographs, DICOM files, project folders or screenshots containing patient information. Tests use synthetic images and fictional metadata only.
 

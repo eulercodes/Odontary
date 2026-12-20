@@ -5,7 +5,7 @@ Odontary is a research and dataset engineering tool, not a diagnostic system, an
 ## Principles
 - Offline by default: the application contains no network code, telemetry or update checks.
 - No patient data in Git, CI or logs. Tests use synthetic images only.
-- Exception, maintainer-approved: one sample panoramic radiograph (`assets/samples/sample-opg.png`) is used for banners and screenshots. Its source, license and consent status are unverified and recorded in `assets/samples/README.md`; it should be replaced or cleared before public release.
+- Exception, maintainer-approved: one sample panoramic radiograph (`assets/samples/sample-opg.png`) is used for banners and screenshots. Its source, license and consent status are unverified and recorded in `assets/samples/README.md`; it should be replaced or cleared.
 - Original images are preserved, never silently overwritten.
 
 ## Implemented

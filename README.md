@@ -12,7 +12,7 @@ Odontary is an open-source, cross-platform desktop workstation for organizing pa
 
 ## Current status
 
-Odontary is at version **0.1.0 (Phase 0, the core of Phase 1 and the Phase 2 data layer)**. Only the items below exist today; everything else is on the [roadmap](ROADMAP.md).
+Odontary **v0.1.0** was released on 2026-12-20. This tree is at version **0.1.0 (Phase 0, the core of Phase 1 and the Phase 2 data layer)**. Only the items below exist today; everything else is on the [roadmap](ROADMAP.md).
 
 | Implemented | Not yet implemented |
 |---|---|
@@ -90,8 +90,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
 ## License
 
-**No license has been selected yet.** Until the maintainer adds one, all rights are reserved. See [LICENSE](LICENSE).
+Odontary is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for copyright and third-party components. The sample radiograph in `assets/samples/` is not covered by this license.
 
 ## Citation
 
-See [CITATION.cff](CITATION.cff) (ORCID and release metadata are placeholders).
+See [CITATION.cff](CITATION.cff).

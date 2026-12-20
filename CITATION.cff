@@ -1,16 +1,17 @@
 cff-version: 1.2.0
-message: "If you use Odontary in your research, please cite it using the metadata below once a release exists."
+message: "If you use Odontary in your research, please cite it using the metadata below."
 title: "Odontary"
 abstract: "Open-source, cross-platform dental imaging annotation and dataset engineering workstation built with C++ and Qt."
 type: software
 authors:
   - family-names: "Asgharzadeh"
     given-names: "Ehsan"
-    # orcid: "https://orcid.org/XXXX-XXXX-XXXX-XXXX"   # placeholder: add your ORCID
+    email: "ehsanasgharzadeh.asg@gmail.com"
 repository-code: "https://github.com/eulercodes/Odontary"
+url: "https://github.com/eulercodes/Odontary"
+license: Apache-2.0
 version: "0.1.0"
-# date-released: "YYYY-MM-DD"   # placeholder: set at first release
-# license: "SPDX-IDENTIFIER"    # placeholder: set once a license is chosen
+date-released: "2026-12-20"
 keywords:
   - dental imaging
   - panoramic radiography
