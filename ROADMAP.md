@@ -9,9 +9,9 @@ Documentation, branding, CMake, CI configuration, test infrastructure, native wi
 Done: main window, dockable UI, themes, projects, SQLite with migrations, image import, viewer, backup and restore.
 Remaining: project configuration import/export, import running off the UI thread, DICOM compressed transfer syntaxes, DICOM de-identification workflow, verified Windows and macOS builds.
 
-## Phase 2 — Annotation workstation (data layer done)
-Done: FDI tooth model, normalized bounding-box geometry, annotation domain rules, schema migration 2, annotation repository with revision history and tooth status, undo/redo service.
-Remaining: viewer overlay and box drawing tool, dental chart widget, annotation list and properties panels wired to the service, viewer adjustments, keyboard shortcuts.
+## Phase 2 — Annotation workstation (done)
+FDI tooth model, normalized bounding boxes, annotation rules, schema migration 2, annotation repository with revision history and tooth status, undo/redo, viewer overlay with draw/select/move/resize, annotation panel, dental chart with status and filtering, display adjustments (brightness, contrast, gamma, invert, rotation), keyboard shortcuts.
+Known gaps: no multiple open images, no zoom-to-box or box navigation shortcuts, display adjustments are not persisted, no polygon or mask tools.
 
 Viewer adjustments (brightness, contrast, gamma, inversion, rotation), FDI dental chart, bounding boxes in normalized image coordinates, pathology categories (caries, impacted teeth, periapical lesions), present/absent/uncertain states, undo and redo, persistent annotations.
 

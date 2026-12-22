@@ -1,4 +1,4 @@
-# User guide (version 0.1.0)
+# User guide
 
 ## Projects
 - **File → New Project…**: enter a name, then choose a parent folder. Odontary creates `<name>.odontary/`. It refuses to overwrite an existing folder. Characters invalid in file names are replaced by `_`.
@@ -27,3 +27,24 @@ Select an image in *Image Repository*. Mouse wheel zooms, drag pans. **View → 
 
 ## Themes
 **View → Theme**: dark or light, remembered between sessions.
+
+## Annotating (Phase 2)
+Select an image first; annotations always belong to the image shown in the viewer.
+
+**Tools** (toolbar or Edit menu): **Select / Edit** (V) and **Draw Box** (B). In Select mode, click a box to select it, drag inside it to move it, drag an edge or corner handle to resize it, and drag empty space to pan. In Draw mode, drag on the image to create a box; existing boxes are not editable in this mode so you can draw inside or over them. Boxes cannot leave the image, and drags smaller than 4 pixels are ignored.
+
+**New findings** (top of the *Annotations* dock): choose the category for the next box: caries, impacted tooth or periapical lesion. If a tooth is selected in the *Dental Chart*, new findings are assigned to it.
+
+**Mark absent / Mark uncertain** record a finding with no region (for the selected category and tooth). An absent finding never has a box.
+
+**Editing details**: select an annotation in the list or on the image, change category, status, tooth, confidence or notes, then **Apply changes**. Changing the status of a boxed finding to *Absent* is rejected with a message; delete the box or use *Mark absent* instead.
+
+**Delete** (Del key or button) hides the annotation; its history is kept. **Undo** (Ctrl+Z) and **Redo** (Ctrl+Shift+Z or Ctrl+Y) cover create, edit, move, resize and delete for the current session. Undo history is cleared when the project is closed; the stored revision history is not.
+
+**Dental chart** (FDI, patient's right on the left): click a tooth to filter the annotation list to it and fade other boxes; click it again, or empty space, to clear. The badge shows how many findings reference the tooth. Right-click a tooth to set its status for the current image: present, missing, uncertain or not assessable. Teeth you have not marked are shown as not yet assessed.
+
+**Image Adjustments** (tab next to *Image Properties*): brightness, contrast, gamma, invert and 90° rotation. These change only how the image is displayed; they are not saved, and they never change the image files or the stored box coordinates. Reset restores defaults.
+
+Annotations are saved to the project database immediately. There is no separate save step.
+
+**Limits in this version**: bounding boxes only; one local user; no review or approval workflow yet; clinical definitions of each category are not yet specified (see the annotation protocol).

@@ -62,6 +62,11 @@ const char* kImageColumns = "id, sha256, original_name, format, original_path, d
 
 } // namespace
 
+QString ProjectService::localActor()
+{
+    return kLocalActor;
+}
+
 QString ProjectService::projectDatabaseFileName()
 {
     return QStringLiteral("project.db");

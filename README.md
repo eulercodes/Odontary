@@ -12,11 +12,11 @@ Odontary is an open-source, cross-platform desktop workstation for organizing pa
 
 ## Current status
 
-Odontary **v0.1.0** was released on 2026-12-20. This tree is at version **0.1.0 (Phase 0, the core of Phase 1 and the Phase 2 data layer)**. Only the items below exist today; everything else is on the [roadmap](ROADMAP.md).
+Odontary **v0.1.0** was released on 2026-12-20. This tree is at version **0.1.0 plus the Phase 2 annotation workstation (unreleased)**. Only the items below exist today; everything else is on the [roadmap](ROADMAP.md).
 
 | Implemented | Not yet implemented |
 |---|---|
-| Native Qt 6 main window with dockable panels, menus, toolbar, dark and light themes | Annotation user interface: drawing tools, overlays, dental chart widget (Phase 2; the FDI model, annotation rules, storage, revisions and undo/redo exist without UI) |
+| Native Qt 6 main window with dockable panels, menus, toolbar, dark and light themes | Viewer rotation applies only to the view; per-image display settings are not saved |
 | Local projects (create, open, close) with a SQLite database and managed image storage | Review workflow, users, adjudication (Phase 3) |
 | Versioned database migrations and database backup/restore | Datasets, patient-level splitting, YOLO/JSON/CSV export (Phase 4) |
 | Image import: PNG, JPEG, TIFF and uncompressed monochrome DICOM; single files, folders, drag and drop | ONNX Runtime inference (Phase 5) |
@@ -25,11 +25,12 @@ Odontary **v0.1.0** was released on 2026-12-20. This tree is at version **0.1.0 
 | DICOM identifying-tag detection and a burned-in-text review flag | Compressed DICOM transfer syntaxes, multi-frame and colour DICOM |
 | Image viewer with zoom, pan, fit to window and original size | Project configuration import/export |
 | Audit log entries for project creation, image import and annotation changes |
-| Annotation engine without UI: FDI model, normalized bounding boxes, present/absent/uncertain rules, revision history, undo/redo | Dashboard |
+| Annotation workstation: draw, select, move and resize bounding boxes; caries / impacted tooth / periapical lesion; present, absent (no region) and uncertain findings; FDI dental chart with tooth status and click-to-filter; revision history; session undo/redo; annotations persist in the project |
+| Display adjustments: brightness, contrast, gamma, invert, rotate in 90° steps (never modify originals or stored coordinates) | Dashboard |
 
 ## Screenshots
 
-Real interface captures with a demo project and one sample panoramic radiograph (license and provenance not yet verified; see [assets/samples/README.md](assets/samples/README.md)).
+Real interface captures with a demo project and one sample panoramic radiograph (license and provenance not yet verified; see [assets/samples/README.md](assets/samples/README.md)). The annotations shown are demonstration boxes, not clinical findings.
 
 ![Odontary main window, dark theme](assets/screenshots/main-window-dark.png)
 
@@ -68,7 +69,8 @@ Windows and macOS instructions are in [docs/BUILDING.md](docs/BUILDING.md).
 1. **File → New Project…**, enter a name, choose a parent folder. Odontary creates `<name>.odontary/`.
 2. **File → Import Images…** or **Import Folder…**, or drag files and folders onto the window.
 3. Select an image in the *Image Repository* dock to view it. Use the mouse wheel to zoom and drag to pan.
-4. Review the *Image Properties* dock, including the quality status and the burned-in text review flag.
+4. Press **B** (Draw Box), choose a category under *Annotations → New findings*, optionally click a tooth in the *Dental Chart*, and drag on the image. Press **V** to select, move or resize boxes. Undo with Ctrl+Z.
+5. Review the *Image Properties* dock, including the quality status and the burned-in text review flag.
 
 More detail: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
@@ -82,7 +84,7 @@ Four layers with dependencies pointing inward: `presentation` (Qt widgets) → `
 
 ## Roadmap
 
-Phase 2 annotation workstation, Phase 3 clinical review, Phase 4 dataset engineering, Phase 5 ONNX Runtime integration. Details in [ROADMAP.md](ROADMAP.md).
+Phase 3 clinical review, Phase 4 dataset engineering, Phase 5 ONNX Runtime integration. Details in [ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 

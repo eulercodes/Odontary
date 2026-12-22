@@ -9,6 +9,8 @@ if(NOT GTest_FOUND)
     FetchContent_MakeAvailable(googletest)
 endif()
 
+find_package(Qt6 REQUIRED COMPONENTS Test)
+
 add_executable(odontary_tests
     main.cpp
     TestSupport.cpp
@@ -18,15 +20,18 @@ add_executable(odontary_tests
     unit/ToothTest.cpp
     unit/GeometryTest.cpp
     unit/AnnotationValidationTest.cpp
+    unit/ImageAdjustmentsTest.cpp
     integration/ProjectTest.cpp
     integration/ImportTest.cpp
     integration/AnnotationRepositoryTest.cpp
     integration/AnnotationServiceTest.cpp
     integration/DicomImportTest.cpp
     gui/MainWindowTest.cpp
+    gui/AnnotationUiTest.cpp
+    gui/MainWindowAnnotationTest.cpp
 )
 target_include_directories(odontary_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(odontary_tests PRIVATE odontary_ui GTest::gtest)
+target_link_libraries(odontary_tests PRIVATE odontary_ui GTest::gtest Qt6::Test)
 odontary_warnings(odontary_tests)
 
 include(GoogleTest)

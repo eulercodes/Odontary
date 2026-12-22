@@ -38,6 +38,7 @@ class ProjectService
     infra::Database& database() { return m_db; }
 
     static QString projectDatabaseFileName();
+    static QString localActor();
     static QStringList expandPaths(const QStringList& paths);
 
   private:

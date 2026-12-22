@@ -1,6 +1,10 @@
 #include "presentation/MainWindow.h"
 
+#include "domain/Tooth.h"
 #include "presentation/AboutDialog.h"
+#include "presentation/AdjustmentsPanel.h"
+#include "presentation/AnnotationPanel.h"
+#include "presentation/DentalChart.h"
 #include "presentation/ImageViewer.h"
 
 #include <QActionGroup>
@@ -16,6 +20,7 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QLocale>
+#include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QMimeData>
@@ -78,6 +83,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
     buildActions();
     buildMenus();
     buildDocks();
+    connectAnnotationUi();
 
     m_statusProject = new QLabel(tr("No project open"));
     m_statusZoom = new QLabel;
@@ -120,13 +126,29 @@ void MainWindow::buildActions()
     m_darkTheme->setCheckable(true);
     m_lightTheme->setCheckable(true);
     m_about = make(tr("&About Odontary"));
+    m_undo = make(tr("&Undo"), QKeySequence::Undo);
+    m_redo = make(tr("&Redo"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z));
+    m_redo->setShortcuts({QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z), QKeySequence(Qt::CTRL | Qt::Key_Y)});
+    m_deleteAnnotation = make(tr("&Delete Annotation"), QKeySequence::Delete);
+    m_selectTool = make(tr("&Select / Edit"), QKeySequence(Qt::Key_V));
+    m_drawTool = make(tr("Draw &Box"), QKeySequence(Qt::Key_B));
+    m_selectTool->setCheckable(true);
+    m_drawTool->setCheckable(true);
+    m_selectTool->setChecked(true);
+    m_undo->setObjectName(QStringLiteral("actionUndo"));
+    m_redo->setObjectName(QStringLiteral("actionRedo"));
+    m_deleteAnnotation->setObjectName(QStringLiteral("actionDeleteAnnotation"));
+    m_selectTool->setObjectName(QStringLiteral("actionSelectTool"));
+    m_drawTool->setObjectName(QStringLiteral("actionDrawTool"));
 
     connect(m_newProject, &QAction::triggered, this, &MainWindow::onNewProject);
     connect(m_openProject, &QAction::triggered, this, &MainWindow::onOpenProject);
     connect(m_closeProject, &QAction::triggered, this, [this]() {
         m_viewer->clear();
         m_project.close();
+        resetAnnotationServices();
         refreshRepository();
+        refreshAnnotations();
         updateState();
     });
     connect(m_importFiles, &QAction::triggered, this, &MainWindow::onImportFiles);
@@ -141,6 +163,17 @@ void MainWindow::buildActions()
     connect(m_darkTheme, &QAction::triggered, this, [this]() { setTheme(Theme::Dark); });
     connect(m_lightTheme, &QAction::triggered, this, [this]() { setTheme(Theme::Light); });
     connect(m_about, &QAction::triggered, this, [this]() { AboutDialog(this).exec(); });
+    connect(m_undo, &QAction::triggered, this, [this]() { onUndo(); });
+    connect(m_redo, &QAction::triggered, this, [this]() { onRedo(); });
+    connect(m_deleteAnnotation, &QAction::triggered, this, [this]() {
+        if (m_selectedAnnotationId != 0)
+            onDeleteAnnotation(m_selectedAnnotationId);
+    });
+    auto* tools = new QActionGroup(this);
+    tools->addAction(m_selectTool);
+    tools->addAction(m_drawTool);
+    connect(m_selectTool, &QAction::triggered, this, [this]() { m_viewer->setTool(ImageViewer::Tool::Select); });
+    connect(m_drawTool, &QAction::triggered, this, [this]() { m_viewer->setTool(ImageViewer::Tool::Draw); });
 
     const bool dark = QSettings().value(QStringLiteral("ui/theme"), QStringLiteral("dark")).toString() != QLatin1String("light");
     m_darkTheme->setChecked(dark);
@@ -161,6 +194,14 @@ void MainWindow::buildMenus()
     file->addAction(m_restore);
     file->addSeparator();
     file->addAction(m_quit);
+
+    QMenu* edit = menuBar()->addMenu(tr("&Edit"));
+    edit->addAction(m_undo);
+    edit->addAction(m_redo);
+    edit->addSeparator();
+    edit->addAction(m_selectTool);
+    edit->addAction(m_drawTool);
+    edit->addAction(m_deleteAnnotation);
 
     QMenu* view = menuBar()->addMenu(tr("&View"));
     view->addAction(m_fit);
@@ -186,6 +227,11 @@ void MainWindow::buildMenus()
     tb->addSeparator();
     tb->addAction(m_importFiles);
     tb->addAction(m_importFolder);
+    tb->addSeparator();
+    tb->addAction(m_selectTool);
+    tb->addAction(m_drawTool);
+    tb->addAction(m_undo);
+    tb->addAction(m_redo);
     tb->addSeparator();
     tb->addAction(m_fit);
     tb->addAction(m_actual);
@@ -215,20 +261,69 @@ void MainWindow::buildDocks()
     repoDock->setWidget(m_table);
     addDockWidget(Qt::LeftDockWidgetArea, repoDock);
 
+    m_annotationPanel = new AnnotationPanel;
+    auto* annDock = new QDockWidget(tr("Annotations"), this);
+    annDock->setObjectName(QStringLiteral("annotationsDock"));
+    annDock->setWidget(m_annotationPanel);
+    addDockWidget(Qt::RightDockWidgetArea, annDock);
+
     m_properties = new QPlainTextEdit;
     m_properties->setObjectName(QStringLiteral("propertiesView"));
     m_properties->setReadOnly(true);
-    QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    m_properties->setFont(mono);
+    m_properties->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     auto* propDock = new QDockWidget(tr("Image Properties"), this);
     propDock->setObjectName(QStringLiteral("propertiesDock"));
     propDock->setWidget(m_properties);
     addDockWidget(Qt::RightDockWidgetArea, propDock);
 
-    menuBar()->actions().at(1)->menu()->addSeparator();
-    menuBar()->actions().at(1)->menu()->addAction(repoDock->toggleViewAction());
-    menuBar()->actions().at(1)->menu()->addAction(propDock->toggleViewAction());
-    resizeDocks({repoDock, propDock}, {420, 330}, Qt::Horizontal);
+    m_adjustments = new AdjustmentsPanel;
+    auto* adjDock = new QDockWidget(tr("Image Adjustments"), this);
+    adjDock->setObjectName(QStringLiteral("adjustmentsDock"));
+    adjDock->setWidget(m_adjustments);
+    addDockWidget(Qt::RightDockWidgetArea, adjDock);
+    tabifyDockWidget(propDock, adjDock);
+    propDock->raise();
+
+    m_chart = new DentalChart;
+    auto* chartDock = new QDockWidget(tr("Dental Chart (FDI)"), this);
+    chartDock->setObjectName(QStringLiteral("chartDock"));
+    chartDock->setWidget(m_chart);
+    addDockWidget(Qt::BottomDockWidgetArea, chartDock);
+
+    QMenu* viewMenu = nullptr;
+    for (QAction* a : menuBar()->actions())
+        if (a->menu() && a->text() == tr("&View"))
+            viewMenu = a->menu();
+    if (viewMenu) {
+        viewMenu->addSeparator();
+        for (QDockWidget* d : {repoDock, annDock, propDock, adjDock, chartDock})
+            viewMenu->addAction(d->toggleViewAction());
+    }
+    resizeDocks({repoDock, annDock}, {400, 400}, Qt::Horizontal);
+    resizeDocks({chartDock}, {190}, Qt::Vertical);
+}
+
+void MainWindow::connectAnnotationUi()
+{
+    connect(m_viewer, &ImageViewer::boxDrawn, this, &MainWindow::onBoxDrawn);
+    connect(m_viewer, &ImageViewer::annotationGeometryEdited, this, &MainWindow::onGeometryEdited);
+    connect(m_viewer, &ImageViewer::annotationSelected, this, [this](qint64 id) {
+        m_selectedAnnotationId = id;
+        m_annotationPanel->selectAnnotation(id);
+    });
+    connect(m_annotationPanel, &AnnotationPanel::annotationSelected, this, [this](qint64 id) {
+        m_selectedAnnotationId = id;
+        m_viewer->selectAnnotation(id);
+    });
+    connect(m_annotationPanel, &AnnotationPanel::applyRequested, this, &MainWindow::onApplyEdit);
+    connect(m_annotationPanel, &AnnotationPanel::deleteRequested, this, &MainWindow::onDeleteAnnotation);
+    connect(m_annotationPanel, &AnnotationPanel::addWithoutRegionRequested, this, &MainWindow::onAddWithoutRegion);
+    connect(m_chart, &DentalChart::toothSelected, this, [this](int) { refreshAnnotations(); });
+    connect(m_chart, &DentalChart::toothStatusRequested, this, &MainWindow::onToothStatus);
+    connect(m_adjustments, &AdjustmentsPanel::adjustmentsChanged, this,
+            [this](const ImageAdjustments& a) { m_viewer->setAdjustments(a); });
+    connect(m_adjustments, &AdjustmentsPanel::rotateRequested, this, [this](int deg) { m_viewer->rotateBy(deg); });
+    connect(m_adjustments, &AdjustmentsPanel::resetRequested, this, [this]() { m_viewer->setRotation(0); });
 }
 
 void MainWindow::updateState()
@@ -246,6 +341,189 @@ void MainWindow::updateState()
         setWindowTitle(QStringLiteral("Odontary"));
         m_properties->clear();
     }
+    updateUndoActions();
+}
+
+void MainWindow::updateUndoActions()
+{
+    m_undo->setEnabled(m_service && m_service->canUndo());
+    m_redo->setEnabled(m_service && m_service->canRedo());
+    m_deleteAnnotation->setEnabled(m_service && m_selectedAnnotationId != 0);
+    const bool imageOpen = m_service && m_currentImageId != 0;
+    m_drawTool->setEnabled(imageOpen);
+    m_annotationPanel->setEnabledForImage(imageOpen);
+}
+
+void MainWindow::resetAnnotationServices()
+{
+    m_service.reset();
+    m_repo.reset();
+    m_currentImageId = 0;
+    m_selectedAnnotationId = 0;
+    if (m_project.isOpen()) {
+        m_repo = std::make_unique<infra::AnnotationRepository>(m_project.database());
+        m_service = std::make_unique<app::AnnotationService>(*m_repo, app::ProjectService::localActor());
+    }
+}
+
+void MainWindow::refreshAnnotations()
+{
+    if (!m_repo || m_currentImageId == 0) {
+        m_viewer->setAnnotations({});
+        m_annotationPanel->setAnnotations({});
+        m_chart->setToothStatuses({});
+        m_chart->setFindingCounts({});
+        updateUndoActions();
+        return;
+    }
+    const auto all = m_repo->forImage(m_currentImageId);
+    const std::optional<int> tooth = m_chart->selectedTooth();
+    QVector<domain::Annotation> shown;
+    QMap<int, int> counts;
+    for (const domain::Annotation& a : all) {
+        if (!tooth || a.toothFdi == tooth)
+            shown.push_back(a);
+        if (a.toothFdi)
+            counts[*a.toothFdi] += 1;
+    }
+    m_viewer->setHighlightedTooth(tooth);
+    m_viewer->setAnnotations(all);
+    m_annotationPanel->setAnnotations(shown);
+    m_chart->setToothStatuses(m_repo->toothStatuses(m_currentImageId));
+    m_chart->setFindingCounts(counts);
+    bool stillThere = false;
+    for (const domain::Annotation& a : shown)
+        stillThere = stillThere || a.id == m_selectedAnnotationId;
+    if (!stillThere)
+        m_selectedAnnotationId = 0;
+    selectAnnotationEverywhere(m_selectedAnnotationId);
+    updateUndoActions();
+}
+
+void MainWindow::selectAnnotationEverywhere(qint64 id)
+{
+    m_selectedAnnotationId = id;
+    m_annotationPanel->selectAnnotation(id);
+    m_viewer->selectAnnotation(id);
+}
+
+void MainWindow::reportError(const QString& title, const QString& text)
+{
+    statusBar()->showMessage(text, 10000);
+    QMessageBox::warning(this, title, text);
+}
+
+void MainWindow::onBoxDrawn(const QRectF& pixelRect)
+{
+    if (!m_service || m_currentImageId == 0)
+        return;
+    domain::Annotation a;
+    a.imageId = m_currentImageId;
+    a.category = m_annotationPanel->drawCategory();
+    a.toothFdi = m_chart->selectedTooth();
+    a.status = domain::FindingStatus::Present;
+    a.geometry = domain::BoundingBox::fromPixels(pixelRect, m_viewer->imageSize());
+    QString err;
+    const auto id = m_service->create(a, &err);
+    if (!id) {
+        reportError(tr("Cannot add annotation"), err);
+        return;
+    }
+    m_selectedAnnotationId = *id;
+    refreshAnnotations();
+    statusBar()->showMessage(tr("Annotation %1 added").arg(*id), 5000);
+}
+
+void MainWindow::onGeometryEdited(qint64 id, const QRectF& pixelRect)
+{
+    if (!m_repo || !m_service)
+        return;
+    auto a = m_repo->get(id);
+    if (!a)
+        return;
+    a->geometry = domain::BoundingBox::fromPixels(pixelRect, m_viewer->imageSize());
+    QString err;
+    if (!m_service->update(*a, &err))
+        reportError(tr("Cannot update annotation"), err);
+    m_selectedAnnotationId = id;
+    refreshAnnotations();
+}
+
+void MainWindow::onApplyEdit(const domain::Annotation& edited)
+{
+    if (!m_repo || !m_service)
+        return;
+    const auto current = m_repo->get(edited.id);
+    if (!current)
+        return;
+    domain::Annotation a = edited;
+    a.revision = current->revision;
+    QString err;
+    if (!m_service->update(a, &err))
+        reportError(tr("Cannot update annotation"), err);
+    m_selectedAnnotationId = edited.id;
+    refreshAnnotations();
+}
+
+void MainWindow::onDeleteAnnotation(qint64 id)
+{
+    if (!m_service)
+        return;
+    QString err;
+    if (!m_service->remove(id, &err))
+        reportError(tr("Cannot delete annotation"), err);
+    m_selectedAnnotationId = 0;
+    refreshAnnotations();
+    statusBar()->showMessage(tr("Annotation deleted (Edit → Undo restores it)"), 5000);
+}
+
+void MainWindow::onAddWithoutRegion(domain::FindingStatus status)
+{
+    if (!m_service || m_currentImageId == 0)
+        return;
+    domain::Annotation a;
+    a.imageId = m_currentImageId;
+    a.category = m_annotationPanel->drawCategory();
+    a.toothFdi = m_chart->selectedTooth();
+    a.status = status;
+    QString err;
+    const auto id = m_service->create(a, &err);
+    if (!id) {
+        reportError(tr("Cannot add finding"), err);
+        return;
+    }
+    m_selectedAnnotationId = *id;
+    refreshAnnotations();
+}
+
+void MainWindow::onToothStatus(int fdi, domain::ToothStatus status)
+{
+    if (!m_repo || m_currentImageId == 0)
+        return;
+    QString err;
+    if (!m_repo->setToothStatus(m_currentImageId, fdi, status, app::ProjectService::localActor(), &err))
+        reportError(tr("Cannot set tooth status"), err);
+    refreshAnnotations();
+}
+
+void MainWindow::onUndo()
+{
+    if (!m_service)
+        return;
+    QString err;
+    if (!m_service->undo(&err) && !err.isEmpty())
+        reportError(tr("Cannot undo"), err);
+    refreshAnnotations();
+}
+
+void MainWindow::onRedo()
+{
+    if (!m_service)
+        return;
+    QString err;
+    if (!m_service->redo(&err) && !err.isEmpty())
+        reportError(tr("Cannot redo"), err);
+    refreshAnnotations();
 }
 
 void MainWindow::refreshRepository()
@@ -295,7 +573,13 @@ void MainWindow::showSelectedImage()
     QString err;
     if (!m_viewer->loadImage(m_project.absolutePath(rec->displayPath), &err)) {
         m_viewer->clear();
+        m_currentImageId = 0;
+        refreshAnnotations();
         QMessageBox::warning(this, tr("Cannot display image"), err);
+    } else {
+        m_currentImageId = id;
+        m_selectedAnnotationId = 0;
+        refreshAnnotations();
     }
     QStringList lines;
     lines << QStringLiteral("ID:           %1").arg(rec->id) << QStringLiteral("Name:         %1").arg(rec->originalName)
@@ -326,10 +610,13 @@ bool MainWindow::createProject(const QString& parentDirectory, const QString& na
     m_viewer->clear();
     if (!m_project.create(parentDirectory, name, &err)) {
         QMessageBox::critical(this, tr("Cannot create project"), err);
+        resetAnnotationServices();
         updateState();
         return false;
     }
+    resetAnnotationServices();
     refreshRepository();
+    refreshAnnotations();
     updateState();
     return true;
 }
@@ -340,11 +627,15 @@ bool MainWindow::openProject(const QString& directory)
     m_viewer->clear();
     if (!m_project.open(directory, &err)) {
         QMessageBox::critical(this, tr("Cannot open project"), err);
+        resetAnnotationServices();
         refreshRepository();
+        refreshAnnotations();
         updateState();
         return false;
     }
+    resetAnnotationServices();
     refreshRepository();
+    refreshAnnotations();
     updateState();
     return true;
 }
@@ -455,7 +746,9 @@ void MainWindow::onRestore()
     m_viewer->clear();
     if (!m_project.restoreBackup(file, &err))
         QMessageBox::critical(this, tr("Restore failed"), err);
+    resetAnnotationServices();
     refreshRepository();
+    refreshAnnotations();
     updateState();
 }
 
@@ -480,6 +773,8 @@ void MainWindow::closeEvent(QCloseEvent* event)
     QSettings s;
     s.setValue(QStringLiteral("window/geometry"), saveGeometry());
     s.setValue(QStringLiteral("window/state"), saveState());
+    m_service.reset();
+    m_repo.reset();
     m_project.close();
     event->accept();
 }

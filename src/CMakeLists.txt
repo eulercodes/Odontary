@@ -24,6 +24,11 @@ add_library(odontary_ui STATIC
     presentation/Theme.cpp
     presentation/ImageViewer.cpp
     presentation/AboutDialog.cpp
+    presentation/ImageAdjustments.cpp
+    presentation/AnnotationBoxItem.cpp
+    presentation/DentalChart.cpp
+    presentation/AnnotationPanel.cpp
+    presentation/AdjustmentsPanel.cpp
     presentation/MainWindow.cpp
 )
 target_link_libraries(odontary_ui PUBLIC odontary_core Qt6::Widgets)

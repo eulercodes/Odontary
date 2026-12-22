@@ -1,6 +1,6 @@
 # Annotation protocol
 
-> **Status: data layer implemented, no annotation user interface yet.** The rules below on states, geometry, FDI numbering, revisions and undo/redo are implemented and tested in the domain, database and application layers. The viewer overlay, drawing tools and dental chart widget are not. Clinical definitions still need review by dental specialists before use.
+> **Status: annotation workstation implemented (single local user, bounding boxes).** The rules below on states, geometry, FDI numbering, revisions and undo/redo are implemented and tested from the domain layer through the user interface. Review, adjudication and approval (Phase 3) are not implemented. Clinical definitions of each class still need to be supplied and reviewed by dental specialists before annotation is used for research datasets.
 
 ## Principles
 - Odontary records what an annotator asserts; it never decides clinically.
