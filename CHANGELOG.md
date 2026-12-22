@@ -2,7 +2,7 @@
 
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [v0.2.0] - 2026-12-22
 
 ### Added
 - Annotation workstation: draw, select, move and resize bounding boxes on the viewer; annotation list and editing panel; present / absent / uncertain findings (absent and uncertain can be recorded without a region); FDI dental chart with per-image tooth status, finding badges and click-to-filter; undo and redo; delete with history.
