@@ -12,21 +12,27 @@ Odontary is an open-source, cross-platform desktop workstation for organizing pa
 
 ## Current status
 
-Odontary **v0.1.0** was released on 2026-12-20. This tree is at version **0.1.0 plus the Phase 2 annotation workstation (unreleased)**. Only the items below exist today; everything else is on the [roadmap](ROADMAP.md).
+Odontary **v0.1.0** was released on 2026-12-20. This tree is at version **0.1.0 plus the Phase 2 annotation workstation and Phase 3 review workflow (unreleased)**. Only the items below exist today; everything else is on the [roadmap](ROADMAP.md).
 
-| Implemented | Not yet implemented |
-|---|---|
-| Native Qt 6 main window with dockable panels, menus, toolbar, dark and light themes | Viewer rotation applies only to the view; per-image display settings are not saved |
-| Local projects (create, open, close) with a SQLite database and managed image storage | Review workflow, users, adjudication (Phase 3) |
-| Versioned database migrations and database backup/restore | Datasets, patient-level splitting, YOLO/JSON/CSV export (Phase 4) |
-| Image import: PNG, JPEG, TIFF and uncompressed monochrome DICOM; single files, folders, drag and drop | ONNX Runtime inference (Phase 5) |
-| SHA-256 duplicate detection, decode-based integrity checking, copy verification | Image adjustments (brightness, contrast, gamma, inversion, rotation) |
-| Heuristic image quality status, dimension and metadata inspection | DICOM de-identification (identifying tags are only detected and flagged) |
-| DICOM identifying-tag detection and a burned-in-text review flag | Compressed DICOM transfer syntaxes, multi-frame and colour DICOM |
-| Image viewer with zoom, pan, fit to window and original size | Project configuration import/export |
-| Audit log entries for project creation, image import and annotation changes |
-| Annotation workstation: draw, select, move and resize bounding boxes; caries / impacted tooth / periapical lesion; present, absent (no region) and uncertain findings; FDI dental chart with tooth status and click-to-filter; revision history; session undo/redo; annotations persist in the project |
-| Display adjustments: brightness, contrast, gamma, invert, rotate in 90° steps (never modify originals or stored coordinates) | Dashboard |
+**Implemented**
+
+- Native Qt 6 main window with dockable panels, menus, toolbar, dark and light themes.
+- Local projects (create, open, close) with a SQLite database, managed image storage, versioned migrations, and database backup and restore.
+- Image import: PNG, JPEG, TIFF and uncompressed monochrome DICOM; single files, folders, drag and drop. SHA-256 duplicate detection, decode-based integrity checking, copy verification, heuristic quality status, dimension and metadata inspection.
+- DICOM identifying-tag detection and a burned-in-text review flag (detection and flagging only).
+- Image viewer: zoom, pan, fit, original size, 90° rotation, and display-only brightness, contrast, gamma and invert (originals and stored coordinates are never modified).
+- Annotation workstation: draw, select, move and resize bounding boxes; caries, impacted tooth and periapical lesion; present, absent (no region) and uncertain findings; FDI dental chart with tooth status and click-to-filter; revision history; session undo and redo; annotations persist in the project.
+- Clinical review workflow: project-local users with roles (annotator, reviewer, adjudicator, administrator), image assignment, submit for review, independent review (accept, reject with reason, reviewer edits), disagreement tracking, adjudication, image approval and locking, reopening, per-annotation review history.
+- Audit log of project, import, annotation, user, assignment and review actions; reviews, revisions and the audit log are append-only in the database.
+
+**Not implemented**
+
+- Datasets, patient-level splitting, YOLO / JSON / CSV export, dashboard (Phase 4).
+- ONNX Runtime inference and AI-assisted annotation (Phase 5).
+- Passwords or access control: users are identity records for attribution only.
+- Comparison of two independent annotators' complete label sets.
+- DICOM de-identification, compressed or multi-frame or colour DICOM.
+- Project configuration import and export, saved display settings, multiple open images.
 
 ## Screenshots
 
@@ -35,6 +41,8 @@ Real interface captures with a demo project and one sample panoramic radiograph 
 ![Odontary main window, dark theme](assets/screenshots/main-window-dark.png)
 
 ![Odontary main window, light theme](assets/screenshots/main-window-light.png)
+
+![Odontary review workflow](assets/screenshots/review-workflow-dark.png)
 
 ## Supported platforms
 
@@ -70,7 +78,8 @@ Windows and macOS instructions are in [docs/BUILDING.md](docs/BUILDING.md).
 2. **File → Import Images…** or **Import Folder…**, or drag files and folders onto the window.
 3. Select an image in the *Image Repository* dock to view it. Use the mouse wheel to zoom and drag to pan.
 4. Press **B** (Draw Box), choose a category under *Annotations → New findings*, optionally click a tooth in the *Dental Chart*, and drag on the image. Press **V** to select, move or resize boxes. Undo with Ctrl+Z.
-5. Review the *Image Properties* dock, including the quality status and the burned-in text review flag.
+5. For team projects: **Review → Users…** to add people and roles, **Review → Sign in as…** to choose who you are, then use the *Review* tab to assign, submit, accept, reject, adjudicate and approve (see the user guide).
+6. Review the *Image Properties* dock, including the quality status and the burned-in text review flag.
 
 More detail: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
@@ -84,7 +93,7 @@ Four layers with dependencies pointing inward: `presentation` (Qt widgets) → `
 
 ## Roadmap
 
-Phase 3 clinical review, Phase 4 dataset engineering, Phase 5 ONNX Runtime integration. Details in [ROADMAP.md](ROADMAP.md).
+Phase 4 dataset engineering, Phase 5 ONNX Runtime integration. Details in [ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 

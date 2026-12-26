@@ -22,6 +22,7 @@ class AnnotationBoxItem : public QGraphicsObject
     void setRect(const QRectF& rect);
     void setViewScale(qreal scale);
     void setInteractive(bool interactive);
+    void setEditable(bool editable) { m_editable = editable; }
 
     QRectF boundingRect() const override;
     QPainterPath shape() const override;
@@ -47,6 +48,7 @@ class AnnotationBoxItem : public QGraphicsObject
     QRectF m_bounds;
     QColor m_color;
     bool m_dashed;
+    bool m_editable = true;
     QString m_label;
     qreal m_scale = 1.0;
     int m_operation = None;

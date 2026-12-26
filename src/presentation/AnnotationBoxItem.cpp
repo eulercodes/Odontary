@@ -141,6 +141,10 @@ int AnnotationBoxItem::hitTest(const QPointF& pos) const
 
 void AnnotationBoxItem::hoverMoveEvent(QGraphicsSceneHoverEvent* event)
 {
+    if (!m_editable) {
+        setCursor(Qt::ArrowCursor);
+        return;
+    }
     const int hit = hitTest(event->pos());
     Qt::CursorShape shape = Qt::ArrowCursor;
     if (hit == Move)
@@ -166,6 +170,10 @@ void AnnotationBoxItem::mousePressEvent(QGraphicsSceneMouseEvent* event)
     if (scene())
         scene()->clearSelection();
     setSelected(true);
+    if (!m_editable) {
+        event->accept();
+        return;
+    }
     m_operation = hit;
     m_startRect = m_rect;
     m_startPos = event->scenePos();

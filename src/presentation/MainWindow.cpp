@@ -5,6 +5,9 @@
 #include "presentation/AdjustmentsPanel.h"
 #include "presentation/AnnotationPanel.h"
 #include "presentation/DentalChart.h"
+#include "presentation/DisagreementsDialog.h"
+#include "presentation/ReviewPanel.h"
+#include "presentation/UsersDialog.h"
 #include "presentation/ImageViewer.h"
 
 #include <QActionGroup>
@@ -41,7 +44,7 @@ using namespace odontary::domain;
 namespace
 {
 
-enum Column { ColId, ColName, ColFormat, ColSize, ColQuality, ColImported, ColCount };
+enum Column { ColId, ColName, ColFormat, ColSize, ColQuality, ColWorkflow, ColImported, ColCount };
 
 QString qualityText(QualityStatus q)
 {
@@ -88,6 +91,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
     m_statusProject = new QLabel(tr("No project open"));
     m_statusZoom = new QLabel;
     statusBar()->addWidget(m_statusProject, 1);
+    m_statusUser = new QLabel;
+    m_statusUser->setObjectName(QStringLiteral("statusUser"));
+    statusBar()->addPermanentWidget(m_statusUser);
     statusBar()->addPermanentWidget(m_statusZoom);
     connect(m_viewer, &ImageViewer::zoomChanged, this, [this](double z) {
         m_statusZoom->setText(m_viewer->hasImage() ? tr("Zoom %1%").arg(qRound(z * 100.0)) : QString());
@@ -126,6 +132,12 @@ void MainWindow::buildActions()
     m_darkTheme->setCheckable(true);
     m_lightTheme->setCheckable(true);
     m_about = make(tr("&About Odontary"));
+    m_signInAction = make(tr("&Sign in as…"));
+    m_usersAction = make(tr("&Users…"));
+    m_disagreementsAction = make(tr("&Disagreements…"));
+    m_signInAction->setObjectName(QStringLiteral("actionSignIn"));
+    m_usersAction->setObjectName(QStringLiteral("actionUsers"));
+    m_disagreementsAction->setObjectName(QStringLiteral("actionDisagreements"));
     m_undo = make(tr("&Undo"), QKeySequence::Undo);
     m_redo = make(tr("&Redo"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z));
     m_redo->setShortcuts({QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z), QKeySequence(Qt::CTRL | Qt::Key_Y)});
@@ -163,6 +175,9 @@ void MainWindow::buildActions()
     connect(m_darkTheme, &QAction::triggered, this, [this]() { setTheme(Theme::Dark); });
     connect(m_lightTheme, &QAction::triggered, this, [this]() { setTheme(Theme::Light); });
     connect(m_about, &QAction::triggered, this, [this]() { AboutDialog(this).exec(); });
+    connect(m_signInAction, &QAction::triggered, this, [this]() { onSignInDialog(); });
+    connect(m_usersAction, &QAction::triggered, this, [this]() { onUsersDialog(); });
+    connect(m_disagreementsAction, &QAction::triggered, this, [this]() { onDisagreements(); });
     connect(m_undo, &QAction::triggered, this, [this]() { onUndo(); });
     connect(m_redo, &QAction::triggered, this, [this]() { onRedo(); });
     connect(m_deleteAnnotation, &QAction::triggered, this, [this]() {
@@ -203,6 +218,12 @@ void MainWindow::buildMenus()
     edit->addAction(m_drawTool);
     edit->addAction(m_deleteAnnotation);
 
+    QMenu* reviewMenu = menuBar()->addMenu(tr("&Review"));
+    reviewMenu->addAction(m_signInAction);
+    reviewMenu->addAction(m_usersAction);
+    reviewMenu->addSeparator();
+    reviewMenu->addAction(m_disagreementsAction);
+
     QMenu* view = menuBar()->addMenu(tr("&View"));
     view->addAction(m_fit);
     view->addAction(m_actual);
@@ -242,7 +263,8 @@ void MainWindow::buildMenus()
 void MainWindow::buildDocks()
 {
     m_model = new QStandardItemModel(0, ColCount, this);
-    m_model->setHorizontalHeaderLabels({tr("ID"), tr("Name"), tr("Format"), tr("Size"), tr("Quality"), tr("Imported (UTC)")});
+    m_model->setHorizontalHeaderLabels(
+        {tr("ID"), tr("Name"), tr("Format"), tr("Size"), tr("Quality"), tr("Workflow"), tr("Imported (UTC)")});
 
     m_table = new QTableView;
     m_table->setObjectName(QStringLiteral("imageTable"));
@@ -281,7 +303,13 @@ void MainWindow::buildDocks()
     adjDock->setObjectName(QStringLiteral("adjustmentsDock"));
     adjDock->setWidget(m_adjustments);
     addDockWidget(Qt::RightDockWidgetArea, adjDock);
+    m_reviewPanel = new ReviewPanel;
+    auto* reviewDock = new QDockWidget(tr("Review"), this);
+    reviewDock->setObjectName(QStringLiteral("reviewDock"));
+    reviewDock->setWidget(m_reviewPanel);
+    addDockWidget(Qt::RightDockWidgetArea, reviewDock);
     tabifyDockWidget(propDock, adjDock);
+    tabifyDockWidget(adjDock, reviewDock);
     propDock->raise();
 
     m_chart = new DentalChart;
@@ -296,7 +324,7 @@ void MainWindow::buildDocks()
             viewMenu = a->menu();
     if (viewMenu) {
         viewMenu->addSeparator();
-        for (QDockWidget* d : {repoDock, annDock, propDock, adjDock, chartDock})
+        for (QDockWidget* d : {repoDock, annDock, propDock, adjDock, reviewDock, chartDock})
             viewMenu->addAction(d->toggleViewAction());
     }
     resizeDocks({repoDock, annDock}, {400, 400}, Qt::Horizontal);
@@ -310,10 +338,47 @@ void MainWindow::connectAnnotationUi()
     connect(m_viewer, &ImageViewer::annotationSelected, this, [this](qint64 id) {
         m_selectedAnnotationId = id;
         m_annotationPanel->selectAnnotation(id);
+        updateReviewPanel();
+        updateUndoActions();
     });
     connect(m_annotationPanel, &AnnotationPanel::annotationSelected, this, [this](qint64 id) {
         m_selectedAnnotationId = id;
         m_viewer->selectAnnotation(id);
+        updateReviewPanel();
+        updateUndoActions();
+    });
+    connect(m_reviewPanel, &ReviewPanel::assignRequested, this, &MainWindow::onAssign);
+    connect(m_reviewPanel, &ReviewPanel::submitRequested, this, [this]() {
+        runWorkflowAction(tr("Cannot submit"),
+                          [this](QString* e) { return m_review->submitForReview(*m_user, m_currentImageId, e); });
+    });
+    connect(m_reviewPanel, &ReviewPanel::acceptRequested, this, [this](const QString& comment) {
+        runWorkflowAction(tr("Cannot accept"), [&, this](QString* e) {
+            return m_selectedAnnotationId != 0 &&
+                   m_review->decide(*m_user, m_selectedAnnotationId, domain::ReviewDecision::Accepted, comment, e);
+        });
+    });
+    connect(m_reviewPanel, &ReviewPanel::rejectRequested, this, [this](const QString& comment) {
+        runWorkflowAction(tr("Cannot reject"), [&, this](QString* e) {
+            return m_selectedAnnotationId != 0 &&
+                   m_review->decide(*m_user, m_selectedAnnotationId, domain::ReviewDecision::Rejected, comment, e);
+        });
+    });
+    connect(m_reviewPanel, &ReviewPanel::adjudicateRequested, this, [this](bool uphold, const QString& comment) {
+        runWorkflowAction(tr("Cannot adjudicate"), [&, this](QString* e) {
+            return m_selectedAnnotationId != 0 && m_review->adjudicate(*m_user, m_selectedAnnotationId, uphold, comment, e);
+        });
+    });
+    connect(m_reviewPanel, &ReviewPanel::returnRequested, this, [this](const QString& comment) {
+        runWorkflowAction(tr("Cannot return image"),
+                          [&, this](QString* e) { return m_review->returnToAnnotator(*m_user, m_currentImageId, comment, e); });
+    });
+    connect(m_reviewPanel, &ReviewPanel::approveRequested, this, [this]() {
+        runWorkflowAction(tr("Cannot approve"), [this](QString* e) { return m_review->approve(*m_user, m_currentImageId, e); });
+    });
+    connect(m_reviewPanel, &ReviewPanel::reopenRequested, this, [this](const QString& comment) {
+        runWorkflowAction(tr("Cannot reopen"),
+                          [&, this](QString* e) { return m_review->reopen(*m_user, m_currentImageId, comment, e); });
     });
     connect(m_annotationPanel, &AnnotationPanel::applyRequested, this, &MainWindow::onApplyEdit);
     connect(m_annotationPanel, &AnnotationPanel::deleteRequested, this, &MainWindow::onDeleteAnnotation);
@@ -346,36 +411,233 @@ void MainWindow::updateState()
 
 void MainWindow::updateUndoActions()
 {
-    m_undo->setEnabled(m_service && m_service->canUndo());
-    m_redo->setEnabled(m_service && m_service->canRedo());
-    m_deleteAnnotation->setEnabled(m_service && m_selectedAnnotationId != 0);
+    const bool annotate = m_actions.editMode == app::EditMode::Annotate;
+    const bool anyEdit = m_actions.editMode != app::EditMode::None;
+    m_undo->setEnabled(m_service && m_service->canUndo() && annotate);
+    m_redo->setEnabled(m_service && m_service->canRedo() && annotate);
+    m_deleteAnnotation->setEnabled(annotate && m_selectedAnnotationId != 0);
     const bool imageOpen = m_service && m_currentImageId != 0;
-    m_drawTool->setEnabled(imageOpen);
+    m_drawTool->setEnabled(imageOpen && annotate);
+    if (!m_drawTool->isEnabled() && m_drawTool->isChecked()) {
+        m_selectTool->setChecked(true);
+        m_viewer->setTool(ImageViewer::Tool::Select);
+    }
     m_annotationPanel->setEnabledForImage(imageOpen);
+    m_annotationPanel->setPermissions(annotate, anyEdit);
+    m_viewer->setEditingEnabled(anyEdit);
+    const bool open = m_project.isOpen();
+    m_signInAction->setEnabled(open && m_review);
+    m_usersAction->setEnabled(open && m_review && m_user);
+    m_disagreementsAction->setEnabled(open && m_review);
 }
 
 void MainWindow::resetAnnotationServices()
 {
+    m_review.reset();
+    m_reviewRepo.reset();
     m_service.reset();
     m_repo.reset();
+    m_user.reset();
+    m_actions = app::ImageActions{};
     m_currentImageId = 0;
     m_selectedAnnotationId = 0;
     if (m_project.isOpen()) {
         m_repo = std::make_unique<infra::AnnotationRepository>(m_project.database());
         m_service = std::make_unique<app::AnnotationService>(*m_repo, app::ProjectService::localActor());
+        m_reviewRepo = std::make_unique<infra::ReviewRepository>(m_project.database());
+        m_review = std::make_unique<app::ReviewService>(*m_reviewRepo, *m_repo);
+        const QString stored = QSettings().value(QStringLiteral("session/user")).toString();
+        m_user = m_review->userByName(stored);
+        if (!m_user)
+            m_user = m_review->userByName(app::ProjectService::localActor());
+        if (!m_user && !m_review->users().isEmpty())
+            m_user = m_review->users().first();
     }
+    applyUser();
+}
+
+void MainWindow::applyUser()
+{
+    if (m_service && m_user) {
+        m_service->setActor(m_user->username);
+        m_service->clearHistory();
+        m_service->setEditGuard([this](qint64 imageId, QString* reason) {
+            if (!m_review || !m_user)
+                return true;
+            return m_review->checkAnnotatorEdit(*m_user, imageId, reason);
+        });
+    }
+    m_statusUser->setText(m_user ? tr("User: %1 (%2)").arg(m_user->displayName, domain::displayName(m_user->role)) : QString());
+}
+
+bool MainWindow::signIn(const QString& username)
+{
+    if (!m_review)
+        return false;
+    const auto u = m_review->userByName(username);
+    if (!u)
+        return false;
+    m_user = u;
+    QSettings().setValue(QStringLiteral("session/user"), username);
+    applyUser();
+    refreshAnnotations();
+    updateWorkflowColumn();
+    return true;
+}
+
+void MainWindow::computeActions()
+{
+    m_actions =
+        (m_review && m_user && m_currentImageId != 0) ? m_review->actionsFor(*m_user, m_currentImageId) : app::ImageActions{};
+}
+
+QString MainWindow::workflowText(qint64 imageId) const
+{
+    if (!m_review)
+        return {};
+    const domain::ImageWorkflow wf = m_review->workflow(imageId);
+    QString text = domain::displayName(wf.status);
+    if (wf.annotatorId)
+        if (const auto u = m_review->user(*wf.annotatorId))
+            text += QStringLiteral(" · ") + u->username;
+    return text;
+}
+
+void MainWindow::updateWorkflowColumn()
+{
+    for (int row = 0; row < m_model->rowCount(); ++row) {
+        const qint64 id = m_model->item(row, ColId)->data(Qt::EditRole).toLongLong();
+        m_model->item(row, ColWorkflow)->setText(workflowText(id));
+    }
+}
+
+void MainWindow::updateReviewPanel()
+{
+    if (!m_review || !m_user || !m_repo || m_currentImageId == 0) {
+        m_reviewPanel->clear();
+        return;
+    }
+    const domain::ImageWorkflow wf = m_review->workflow(m_currentImageId);
+    QString summary = tr("Image #%1 — %2").arg(m_currentImageId).arg(domain::displayName(wf.status));
+    auto name = [this](const std::optional<qint64>& id) {
+        if (!id)
+            return tr("—");
+        const auto u = m_review->user(*id);
+        return u ? u->displayName : tr("—");
+    };
+    summary += tr("\nAnnotator: %1 · Reviewer: %2").arg(name(wf.annotatorId), name(wf.reviewerId));
+    if (wf.approvedBy)
+        summary += tr("\nApproved by %1 at %2 UTC")
+                       .arg(name(wf.approvedBy), wf.approvedAt.left(19).replace(QLatin1Char('T'), QLatin1Char(' ')));
+    if (m_actions.editMode == app::EditMode::None && !m_actions.editDeniedReason.isEmpty())
+        summary += tr("\n%1").arg(m_actions.editDeniedReason);
+
+    QString statusText;
+    QString history;
+    bool disputed = false;
+    if (m_selectedAnnotationId != 0) {
+        if (const auto a = m_repo->get(m_selectedAnnotationId)) {
+            const auto status = m_review->reviewStatus(*a);
+            statusText = domain::displayName(status);
+            disputed = status == domain::AnnotationReviewStatus::Disputed;
+            for (const domain::Review& r : m_review->history(a->id))
+                history += tr("%1  %2 — %3 (rev %4)%5\n")
+                               .arg(r.createdAt.left(16).replace(QLatin1Char('T'), QLatin1Char(' ')), r.reviewer,
+                                    domain::displayName(r.decision))
+                               .arg(r.annotationRevision)
+                               .arg(r.comment.isEmpty() ? QString() : QStringLiteral(": ") + r.comment);
+        }
+    }
+    m_reviewPanel->setState(summary, m_actions, m_selectedAnnotationId != 0, statusText, disputed, history);
+}
+
+bool MainWindow::runWorkflowAction(const QString& title, const std::function<bool(QString*)>& action)
+{
+    if (!m_review || !m_user)
+        return false;
+    QString err;
+    const bool ok = action(&err);
+    if (!ok)
+        reportError(title, err.isEmpty() ? tr("Select an annotation first.") : err);
+    else
+        m_reviewPanel->clearComment();
+    refreshAnnotations();
+    updateWorkflowColumn();
+    return ok;
+}
+
+void MainWindow::onAssign()
+{
+    if (!m_review || !m_user || m_currentImageId == 0)
+        return;
+    AssignDialog dialog(m_review->users(), m_review->workflow(m_currentImageId), this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    runWorkflowAction(tr("Cannot assign"), [&, this](QString* e) {
+        return m_review->assign(*m_user, m_currentImageId, dialog.annotatorId(), dialog.reviewerId(), e);
+    });
+}
+
+void MainWindow::onSignInDialog()
+{
+    if (!m_review)
+        return;
+    QStringList labels;
+    QStringList names;
+    int current = 0;
+    for (const domain::User& u : m_review->users()) {
+        labels << QStringLiteral("%1 (%2, %3)").arg(u.displayName, u.username, domain::displayName(u.role));
+        names << u.username;
+        if (m_user && u.username == m_user->username)
+            current = static_cast<int>(names.size()) - 1;
+    }
+    bool ok = false;
+    const QString label = QInputDialog::getItem(this, tr("Sign in as"), tr("Work as (identity record, not a password login):"),
+                                                labels, current, false, &ok);
+    if (ok)
+        signIn(names.value(static_cast<int>(labels.indexOf(label))));
+}
+
+void MainWindow::onUsersDialog()
+{
+    if (!m_review || !m_user)
+        return;
+    UsersDialog(*m_review, *m_user, this).exec();
+    if (const auto refreshed = m_review->userByName(m_user->username))
+        m_user = refreshed;
+    applyUser();
+    refreshAnnotations();
+    updateWorkflowColumn();
+}
+
+void MainWindow::onDisagreements()
+{
+    if (!m_review)
+        return;
+    DisagreementsDialog dialog(
+        m_review->disagreements(),
+        [this](qint64 id) {
+            const auto rec = m_project.image(id);
+            return rec ? rec->originalName : QString();
+        },
+        this);
+    dialog.exec();
 }
 
 void MainWindow::refreshAnnotations()
 {
     if (!m_repo || m_currentImageId == 0) {
+        computeActions();
         m_viewer->setAnnotations({});
         m_annotationPanel->setAnnotations({});
         m_chart->setToothStatuses({});
         m_chart->setFindingCounts({});
         updateUndoActions();
+        updateReviewPanel();
         return;
     }
+    computeActions();
+    m_viewer->setEditingEnabled(m_actions.editMode != app::EditMode::None);
     const auto all = m_repo->forImage(m_currentImageId);
     const std::optional<int> tooth = m_chart->selectedTooth();
     QVector<domain::Annotation> shown;
@@ -386,9 +648,10 @@ void MainWindow::refreshAnnotations()
         if (a.toothFdi)
             counts[*a.toothFdi] += 1;
     }
+    const auto statuses = m_review ? m_review->reviewStatuses(m_currentImageId) : QMap<qint64, domain::AnnotationReviewStatus>{};
     m_viewer->setHighlightedTooth(tooth);
     m_viewer->setAnnotations(all);
-    m_annotationPanel->setAnnotations(shown);
+    m_annotationPanel->setAnnotations(shown, statuses);
     m_chart->setToothStatuses(m_repo->toothStatuses(m_currentImageId));
     m_chart->setFindingCounts(counts);
     bool stillThere = false;
@@ -398,6 +661,7 @@ void MainWindow::refreshAnnotations()
         m_selectedAnnotationId = 0;
     selectAnnotationEverywhere(m_selectedAnnotationId);
     updateUndoActions();
+    updateReviewPanel();
 }
 
 void MainWindow::selectAnnotationEverywhere(qint64 id)
@@ -409,8 +673,10 @@ void MainWindow::selectAnnotationEverywhere(qint64 id)
 
 void MainWindow::reportError(const QString& title, const QString& text)
 {
+    m_lastError = text;
     statusBar()->showMessage(text, 10000);
-    QMessageBox::warning(this, title, text);
+    if (m_modal)
+        QMessageBox::warning(this, title, text);
 }
 
 void MainWindow::onBoxDrawn(const QRectF& pixelRect)
@@ -443,8 +709,14 @@ void MainWindow::onGeometryEdited(qint64 id, const QRectF& pixelRect)
         return;
     a->geometry = domain::BoundingBox::fromPixels(pixelRect, m_viewer->imageSize());
     QString err;
-    if (!m_service->update(*a, &err))
+    if (m_actions.editMode == app::EditMode::ReviewerEdit) {
+        if (!m_review->editAsReviewer(*m_user, *a, m_reviewPanel->commentText(), &err))
+            reportError(tr("Cannot update annotation"), err);
+        else
+            m_reviewPanel->clearComment();
+    } else if (!m_service->update(*a, &err)) {
         reportError(tr("Cannot update annotation"), err);
+    }
     m_selectedAnnotationId = id;
     refreshAnnotations();
 }
@@ -459,10 +731,17 @@ void MainWindow::onApplyEdit(const domain::Annotation& edited)
     domain::Annotation a = edited;
     a.revision = current->revision;
     QString err;
-    if (!m_service->update(a, &err))
+    if (m_actions.editMode == app::EditMode::ReviewerEdit) {
+        if (!m_review->editAsReviewer(*m_user, a, m_reviewPanel->commentText(), &err))
+            reportError(tr("Cannot update annotation"), err);
+        else
+            m_reviewPanel->clearComment();
+    } else if (!m_service->update(a, &err)) {
         reportError(tr("Cannot update annotation"), err);
+    }
     m_selectedAnnotationId = edited.id;
     refreshAnnotations();
+    updateWorkflowColumn();
 }
 
 void MainWindow::onDeleteAnnotation(qint64 id)
@@ -546,7 +825,8 @@ void MainWindow::refreshRepository()
         auto* size = new QStandardItem(QStringLiteral("%1 × %2").arg(r.width).arg(r.height));
         auto* quality = new QStandardItem(qualityText(r.quality));
         auto* when = new QStandardItem(r.importedAtUtc.left(16).replace(QLatin1Char('T'), QLatin1Char(' ')));
-        m_model->appendRow({id, name, fmt, size, quality, when});
+        auto* workflow = new QStandardItem(workflowText(r.id));
+        m_model->appendRow({id, name, fmt, size, quality, workflow, when});
     }
     m_table->setSortingEnabled(true);
     m_table->resizeColumnsToContents();
@@ -773,6 +1053,8 @@ void MainWindow::closeEvent(QCloseEvent* event)
     QSettings s;
     s.setValue(QStringLiteral("window/geometry"), saveGeometry());
     s.setValue(QStringLiteral("window/state"), saveState());
+    m_review.reset();
+    m_reviewRepo.reset();
     m_service.reset();
     m_repo.reset();
     m_project.close();

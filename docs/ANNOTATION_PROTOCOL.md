@@ -1,6 +1,6 @@
 # Annotation protocol
 
-> **Status: annotation workstation implemented (single local user, bounding boxes).** The rules below on states, geometry, FDI numbering, revisions and undo/redo are implemented and tested from the domain layer through the user interface. Review, adjudication and approval (Phase 3) are not implemented. Clinical definitions of each class still need to be supplied and reviewed by dental specialists before annotation is used for research datasets.
+> **Status: annotation workstation implemented (single local user, bounding boxes).** The rules below on states, geometry, FDI numbering, revisions and undo/redo are implemented and tested from the domain layer through the user interface. Comparing two independent annotators' complete label sets on the same image is not implemented; disagreements are between an annotator and a reviewer. Clinical definitions of each class still need to be supplied and reviewed by dental specialists before annotation is used for research datasets.
 
 ## Principles
 - Odontary records what an annotator asserts; it never decides clinically.
@@ -20,8 +20,11 @@ Caries, impacted tooth, periapical lesion. Operational definitions (radiographic
 - Every change creates a revision snapshot with actor and time; removal is a soft delete that can be undone. Edits use optimistic revision checks.
 - Undo and redo are per session (in memory); the persistent record is the revision history.
 
-## Workflow (planned)
-1. Annotator labels the image.
-2. An independent reviewer accepts, rejects or edits each annotation and comments.
-3. Disagreements are tracked and adjudicated.
-4. Approved images become eligible for datasets.
+## Workflow (implemented)
+1. Annotator labels the image and submits it (at least one annotation, including explicit absent findings).
+2. An independent reviewer (never an annotator of that image) accepts, rejects with a reason, or corrects each annotation.
+3. Rejections are disputes; an adjudicator (not an annotator of the image and not the rejecting reviewer) keeps or excludes the annotation with a reason, or the reviewer returns the image to the annotator.
+4. When every annotation is resolved, a reviewer approves the image. Approved images are locked; reopening needs an adjudicator or administrator and a reason.
+5. Reference labels are the accepted, reviewer-corrected and adjudicated-kept annotations of approved images. Anything else, including future model predictions, never becomes a reference label without these explicit human steps.
+
+Review decisions apply to one annotation revision. Changing an annotation makes it pending again.

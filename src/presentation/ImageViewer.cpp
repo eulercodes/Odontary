@@ -240,6 +240,13 @@ void ImageViewer::setTool(Tool tool)
     applyTool();
 }
 
+void ImageViewer::setEditingEnabled(bool enabled)
+{
+    m_editing = enabled;
+    for (AnnotationBoxItem* box : std::as_const(m_boxes))
+        box->setEditable(enabled);
+}
+
 void ImageViewer::applyTool()
 {
     const bool draw = m_tool == Tool::Draw;
@@ -323,6 +330,7 @@ void ImageViewer::setAnnotations(const QVector<domain::Annotation>& annotations)
         item->setToolTip(QStringLiteral("%1 — %2").arg(domain::toString(a.category), domain::toString(a.status)));
         if (m_highlightTooth && a.toothFdi != m_highlightTooth)
             item->setOpacity(0.3);
+        item->setEditable(m_editing);
         item->setInteractive(m_tool == Tool::Select);
         connect(item, &AnnotationBoxItem::geometryEdited, this, &ImageViewer::annotationGeometryEdited);
         m_scene->addItem(item);

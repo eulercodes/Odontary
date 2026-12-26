@@ -25,5 +25,14 @@ Review, dataset, split and prediction tables will arrive as new migrations in th
 
 Database `CHECK` constraints enforce, independently of application code: an `absent` annotation has no geometry, a `present` annotation has geometry, FDI numbers are valid, and category/status/confidence values are from the allowed sets. Annotations are never physically deleted; removal sets `deleted = 1` and records a revision.
 
+## Version 3 (review workflow)
+| Object | Purpose |
+|---|---|
+| `users` (existing) | Now used. Migration 3 adds an administrator `local-user` if missing. Roles: annotator, reviewer, adjudicator, admin. |
+| `image_workflow` | One row per image once it is assigned or submitted (no row means unassigned): `annotator_id`, `reviewer_id`, `status` (unassigned, assigned, submitted, in_review, returned, approved), `approved_by`, `approved_at`. Constraints: annotator and reviewer differ; an approved row has an approver and time. |
+| `reviews` | Append-only review decisions: `annotation_id`, `annotation_revision`, `decision` (accepted, rejected, edited, adjudicated_accepted, adjudicated_rejected), `reviewer` (username), `comment`, `created_at`. A rejection must have a non-empty comment. The current review status of an annotation is derived from the latest decision made on its current revision. |
+
+Triggers enforce, regardless of application code: annotations and tooth status of an approved image cannot be inserted or updated (`Image is approved and locked`); `reviews`, `annotation_revisions` and `audit_log` cannot be updated or deleted.
+
 ## Backups
 `VACUUM INTO` produces a consistent copy. Restoring validates that the backup opens and migrates, keeps the current database as `backups/pre-restore-*.db`, then swaps files.

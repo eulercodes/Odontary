@@ -23,7 +23,7 @@ using namespace odontary::domain;
 namespace
 {
 
-enum Column { ColId, ColCategory, ColTooth, ColStatus, ColConfidence, ColRevision, ColCount };
+enum Column { ColId, ColCategory, ColTooth, ColStatus, ColConfidence, ColReview, ColRevision, ColCount };
 
 QString categoryText(DiseaseCategory c)
 {
@@ -79,7 +79,8 @@ QComboBox* categoryCombo()
 AnnotationPanel::AnnotationPanel(QWidget* parent) : QWidget(parent), m_model(new QStandardItemModel(0, ColCount, this))
 {
     setObjectName(QStringLiteral("annotationPanel"));
-    m_model->setHorizontalHeaderLabels({tr("ID"), tr("Category"), tr("Tooth"), tr("Status"), tr("Confidence"), tr("Rev")});
+    m_model->setHorizontalHeaderLabels(
+        {tr("ID"), tr("Category"), tr("Tooth"), tr("Status"), tr("Confidence"), tr("Review"), tr("Rev")});
 
     m_drawCategory = categoryCombo();
     m_drawCategory->setObjectName(QStringLiteral("drawCategory"));
@@ -159,10 +160,19 @@ AnnotationPanel::AnnotationPanel(QWidget* parent) : QWidget(parent), m_model(new
 
 void AnnotationPanel::setEnabledForImage(bool enabled)
 {
-    m_drawCategory->setEnabled(enabled);
-    m_markAbsent->setEnabled(enabled);
-    m_markUncertain->setEnabled(enabled);
+    m_imageOpen = enabled;
+    m_drawCategory->setEnabled(enabled && m_canCreate);
+    m_markAbsent->setEnabled(enabled && m_canCreate);
+    m_markUncertain->setEnabled(enabled && m_canCreate);
     m_table->setEnabled(enabled);
+    loadForm();
+}
+
+void AnnotationPanel::setPermissions(bool canCreate, bool canEdit)
+{
+    m_canCreate = canCreate;
+    m_canEdit = canEdit;
+    setEnabledForImage(m_imageOpen);
 }
 
 DiseaseCategory AnnotationPanel::drawCategory() const
@@ -170,7 +180,8 @@ DiseaseCategory AnnotationPanel::drawCategory() const
     return static_cast<DiseaseCategory>(m_drawCategory->currentData().toInt());
 }
 
-void AnnotationPanel::setAnnotations(const QVector<Annotation>& annotations)
+void AnnotationPanel::setAnnotations(const QVector<Annotation>& annotations,
+                                     const QMap<qint64, AnnotationReviewStatus>& reviewStatuses)
 {
     const qint64 keep = selectedId();
     m_loading = true;
@@ -186,7 +197,8 @@ void AnnotationPanel::setAnnotations(const QVector<Annotation>& annotations)
         auto* conf = new QStandardItem(confidenceText(a.confidence));
         auto* rev = new QStandardItem;
         rev->setData(a.revision, Qt::EditRole);
-        m_model->appendRow({id, cat, tooth, status, conf, rev});
+        auto* review = new QStandardItem(reviewStatuses.contains(a.id) ? displayName(reviewStatuses.value(a.id)) : QString());
+        m_model->appendRow({id, cat, tooth, status, conf, review, rev});
     }
     m_table->resizeColumnsToContents();
     m_loading = false;
@@ -233,9 +245,9 @@ void AnnotationPanel::loadForm()
     const auto a = selectedAnnotation();
     const bool has = a.has_value();
     for (QWidget* w : {static_cast<QWidget*>(m_category), static_cast<QWidget*>(m_status), static_cast<QWidget*>(m_tooth),
-                       static_cast<QWidget*>(m_confidence), static_cast<QWidget*>(m_notes), static_cast<QWidget*>(m_apply),
-                       static_cast<QWidget*>(m_delete)})
-        w->setEnabled(has);
+                       static_cast<QWidget*>(m_confidence), static_cast<QWidget*>(m_notes), static_cast<QWidget*>(m_apply)})
+        w->setEnabled(has && m_canEdit);
+    m_delete->setEnabled(has && m_canCreate);
     if (!has) {
         m_info->setText(tr("No annotation selected."));
         m_notes->clear();

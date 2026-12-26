@@ -47,4 +47,23 @@ Select an image first; annotations always belong to the image shown in the viewe
 
 Annotations are saved to the project database immediately. There is no separate save step.
 
-**Limits in this version**: bounding boxes only; one local user; no review or approval workflow yet; clinical definitions of each category are not yet specified (see the annotation protocol).
+**Limits in this version**: bounding boxes only; clinical definitions of each category are not yet specified (see the annotation protocol). Which of these actions you may perform depends on your role and the image's review state (see the team workflow section).
+
+## Team review workflow (Phase 3)
+**Identity, not security.** *Review → Users…* manages project-local identity records (username, name, one role). *Review → Sign in as…* chooses who you are; the status bar shows it. There are no passwords: anyone who can open the project folder can pick any user. New projects and upgraded 0.1.x projects contain an administrator named `local-user`, and a project with only that user works as before for single-person annotation.
+
+**Roles.** *Annotator*: annotates. *Reviewer*: reviews and approves. *Adjudicator*: reviews, resolves disagreements, reopens approved images. *Administrator*: manages users and assignments and may also annotate and review. Only administrators can add users or change roles; the last administrator cannot be demoted.
+
+**Independence.** Nobody can review, adjudicate or approve an image they annotated, and an adjudicator cannot resolve a rejection they made themselves. A one-person project therefore cannot approve its own images; that is intentional.
+
+**Typical flow** (*Review* tab next to *Image Properties*):
+1. An administrator uses **Assign…** to set the annotator and, optionally, an independent reviewer. Unassigned images can be annotated by any annotator or administrator.
+2. The annotator annotates, then **Submit for review**. An image needs at least one annotation to be submitted; if nothing was found, record absent findings explicitly. After submission the annotator can no longer change the image.
+3. The reviewer selects each annotation and chooses **Accept** or **Reject**. Rejecting requires a written reason in the comment box. The reviewer may also correct an annotation (change fields in the Annotations panel, or move or resize its box); that is recorded as an edit by the reviewer, with the original kept in the revision history. A reviewer's edit counts as accepted but is listed as a disagreement.
+4. A rejected annotation is *disputed*. An adjudicator or administrator selects it and chooses **Adjudicate: keep** (the annotation stands) or **Adjudicate: exclude**, with a reason. Alternatively the reviewer can **Return to annotator** with a comment; annotations the annotator changes become pending again, unchanged ones keep their decisions.
+5. When every annotation is accepted, edited-and-accepted or adjudicated, **Approve image** becomes available (its tooltip lists what is blocking it). Approved images are locked: nobody can change their annotations or tooth statuses, and the database refuses such changes.
+6. An adjudicator or administrator can **Reopen approved image** with a reason, which returns it to the annotator.
+
+The *Workflow* column in the image list and the *Review* column in the annotation list show the current state. **Review → Disagreements…** lists every annotation that was rejected, edited by a reviewer or adjudicated, with the last decision, who made it and why.
+
+The accepted, edited-and-accepted and adjudicated-keep annotations of an approved image are its reference labels. Dataset creation and export (Phase 4) are not implemented yet.

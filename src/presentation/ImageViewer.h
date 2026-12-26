@@ -34,6 +34,7 @@ class ImageViewer : public QGraphicsView
     double zoomFactor() const { return m_zoom; }
 
     void setTool(Tool tool);
+    void setEditingEnabled(bool enabled);
     Tool tool() const { return m_tool; }
 
     void setAnnotations(const QVector<domain::Annotation>& annotations);
@@ -95,6 +96,7 @@ class ImageViewer : public QGraphicsView
     QMap<qint64, AnnotationBoxItem*> m_boxes;
     qint64 m_selectedId = 0;
     bool m_blockSelection = false;
+    bool m_editing = true;
     std::optional<int> m_highlightTooth;
 };
 

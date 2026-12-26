@@ -10,8 +10,25 @@ AnnotationService::AnnotationService(infra::AnnotationRepository& repository, QS
 {
 }
 
+void AnnotationService::setActor(const QString& actor)
+{
+    m_actor = actor;
+}
+
+void AnnotationService::setEditGuard(EditGuard guard)
+{
+    m_guard = std::move(guard);
+}
+
+bool AnnotationService::allowed(qint64 imageId, QString* error) const
+{
+    return !m_guard || m_guard(imageId, error);
+}
+
 std::optional<qint64> AnnotationService::create(const Annotation& annotation, QString* error)
 {
+    if (!allowed(annotation.imageId, error))
+        return std::nullopt;
     Annotation a = annotation;
     a.annotator = m_actor;
     const auto id = m_repo.create(a, error);
@@ -30,6 +47,8 @@ bool AnnotationService::update(const Annotation& annotation, QString* error)
             *error = QStringLiteral("Annotation %1 does not exist").arg(annotation.id);
         return false;
     }
+    if (!allowed(before->imageId, error))
+        return false;
     if (!m_repo.update(annotation, annotation.revision, m_actor, error))
         return false;
     m_undo.push_back({annotation.id, before, m_repo.get(annotation.id)});
@@ -45,6 +64,8 @@ bool AnnotationService::remove(qint64 id, QString* error)
             *error = QStringLiteral("Annotation %1 does not exist").arg(id);
         return false;
     }
+    if (!allowed(before->imageId, error))
+        return false;
     if (!m_repo.remove(id, before->revision, m_actor, error))
         return false;
     m_undo.push_back({id, before, std::nullopt});
@@ -60,6 +81,8 @@ bool AnnotationService::applyState(qint64 id, const std::optional<Annotation>& s
             *error = QStringLiteral("Annotation %1 no longer exists").arg(id);
         return false;
     }
+    if (!allowed(current->imageId, error))
+        return false;
     if (!state) {
         if (current->deleted)
             return true;

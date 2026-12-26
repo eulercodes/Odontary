@@ -268,6 +268,8 @@ TEST_F(AnnotationRepoFixture, MigrationFromVersionOneAddsAnnotationTables)
     const QString root = project.rootPath();
     {
         QSqlQuery q(project.database().handle());
+        ASSERT_TRUE(q.exec(QStringLiteral("DROP TABLE reviews")));
+        ASSERT_TRUE(q.exec(QStringLiteral("DROP TABLE image_workflow")));
         ASSERT_TRUE(q.exec(QStringLiteral("DROP TABLE tooth_status")));
         ASSERT_TRUE(q.exec(QStringLiteral("DROP TABLE annotation_revisions")));
         ASSERT_TRUE(q.exec(QStringLiteral("DROP TABLE annotations")));

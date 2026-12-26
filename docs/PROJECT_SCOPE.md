@@ -6,11 +6,11 @@ Provide a reliable, offline, native desktop tool that helps dental researchers a
 ## Initial target
 OPG images and three pathology classes: dental caries, impacted teeth, periapical lesions. The data model is intended to extend to other modalities and classes.
 
-## Implemented in 0.1.0
-Projects, SQLite storage with migrations, image import (PNG, JPEG, TIFF, uncompressed monochrome DICOM), duplicate detection, quality heuristics, viewer (zoom, pan, fit), database backup and restore, dark and light themes.
+## Implemented
+Projects, SQLite storage with migrations, image import (PNG, JPEG, TIFF, uncompressed monochrome DICOM), duplicate detection, quality heuristics, viewer with display adjustments, bounding-box annotation with an FDI dental chart, revision history and undo/redo, the review workflow (users and roles, assignment, independent review, adjudication, approval and locking), database backup and restore, dark and light themes. See the README for the current list.
 
 ## Not implemented
-Annotation, dental chart, review workflow, datasets and export, dashboard, AI inference, de-identification tooling. See [ROADMAP](../ROADMAP.md).
+Datasets, patient-level splitting and export, dashboard, AI inference, de-identification tooling, authentication. See [ROADMAP](../ROADMAP.md).
 
 ## Exclusions
 - Odontary is not a diagnostic system and never produces clinical conclusions.

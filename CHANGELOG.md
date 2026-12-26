@@ -8,7 +8,11 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Annotation workstation: draw, select, move and resize bounding boxes on the viewer; annotation list and editing panel; present / absent / uncertain findings (absent and uncertain can be recorded without a region); FDI dental chart with per-image tooth status, finding badges and click-to-filter; undo and redo; delete with history.
 - Image adjustments for display only: brightness, contrast, gamma, invert and 90° rotation.
 - Edit menu, tool shortcuts (V, B), undo/redo/delete shortcuts.
-- 36 additional tests (123 total), also run under AddressSanitizer.
+- 36 additional tests, also run under AddressSanitizer.
+
+- Clinical review workflow (ADR 0007): project-local users and roles, image assignment, submit for review, independent review (accept, reject with reason, reviewer edits), disagreement list, adjudication, return to annotator, image approval and locking, reopening; Review panel, Workflow and Review columns, Review menu (sign in, users, disagreements).
+- Schema migration 3: image workflow, reviews, default `local-user` administrator; database triggers that lock approved images and make reviews, annotation revisions and the audit log append-only.
+- 50 additional tests (173 total), also clean under AddressSanitizer.
 
 ### Changed
 - Screenshots now show the annotation workstation with demonstration annotations.

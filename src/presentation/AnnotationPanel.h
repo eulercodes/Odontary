@@ -1,7 +1,9 @@
 #pragma once
 
 #include "domain/Annotation.h"
+#include "domain/Workflow.h"
 
+#include <QMap>
 #include <QVector>
 #include <QWidget>
 
@@ -23,12 +25,14 @@ class AnnotationPanel : public QWidget
   public:
     explicit AnnotationPanel(QWidget* parent = nullptr);
 
-    void setAnnotations(const QVector<domain::Annotation>& annotations);
+    void setAnnotations(const QVector<domain::Annotation>& annotations,
+                        const QMap<qint64, domain::AnnotationReviewStatus>& reviewStatuses = {});
     void selectAnnotation(qint64 id);
     qint64 selectedId() const;
     std::optional<domain::Annotation> selectedAnnotation() const;
     domain::DiseaseCategory drawCategory() const;
     void setEnabledForImage(bool enabled);
+    void setPermissions(bool canCreate, bool canEdit);
 
   signals:
     void annotationSelected(qint64 id);
@@ -55,6 +59,9 @@ class AnnotationPanel : public QWidget
     QPushButton* m_markAbsent;
     QPushButton* m_markUncertain;
     bool m_loading = false;
+    bool m_canCreate = true;
+    bool m_canEdit = true;
+    bool m_imageOpen = false;
 };
 
 } // namespace odontary::ui

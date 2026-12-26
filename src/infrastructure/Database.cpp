@@ -99,6 +99,56 @@ const QVector<Migration>& migrations()
                  .arg(QStringLiteral(
                      "11,12,13,14,15,16,17,18,21,22,23,24,25,26,27,28,31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48")),
          }},
+        {3,
+         {
+             QStringLiteral("INSERT OR IGNORE INTO users (username, display_name, role, created_at) "
+                            "VALUES ('local-user', 'Local user', 'admin', strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))"),
+             QStringLiteral("CREATE TABLE image_workflow ("
+                            "image_id INTEGER PRIMARY KEY REFERENCES images(id), "
+                            "annotator_id INTEGER REFERENCES users(id), "
+                            "reviewer_id INTEGER REFERENCES users(id), "
+                            "status TEXT NOT NULL CHECK (status IN "
+                            "('unassigned','assigned','submitted','in_review','returned','approved')), "
+                            "updated_at TEXT NOT NULL, updated_by TEXT NOT NULL, "
+                            "approved_by INTEGER REFERENCES users(id), approved_at TEXT, "
+                            "CHECK (annotator_id IS NULL OR reviewer_id IS NULL OR annotator_id <> reviewer_id), "
+                            "CHECK (status <> 'approved' OR (approved_by IS NOT NULL AND approved_at IS NOT NULL)))"),
+             QStringLiteral("CREATE TABLE reviews ("
+                            "id INTEGER PRIMARY KEY, "
+                            "annotation_id INTEGER NOT NULL REFERENCES annotations(id), "
+                            "annotation_revision INTEGER NOT NULL, "
+                            "decision TEXT NOT NULL CHECK (decision IN "
+                            "('accepted','rejected','edited','adjudicated_accepted','adjudicated_rejected')), "
+                            "reviewer TEXT NOT NULL CHECK (length(reviewer) > 0), "
+                            "comment TEXT NOT NULL DEFAULT '', "
+                            "created_at TEXT NOT NULL, "
+                            "CHECK (decision <> 'rejected' OR length(trim(comment)) > 0))"),
+             QStringLiteral("CREATE INDEX idx_reviews_annotation ON reviews(annotation_id, annotation_revision)"),
+             QStringLiteral("CREATE TRIGGER IF NOT EXISTS annotations_locked_insert BEFORE INSERT ON annotations "
+                            "WHEN EXISTS (SELECT 1 FROM image_workflow WHERE image_id = NEW.image_id AND status = 'approved') "
+                            "BEGIN SELECT RAISE(ABORT, 'Image is approved and locked'); END"),
+             QStringLiteral("CREATE TRIGGER IF NOT EXISTS annotations_locked_update BEFORE UPDATE ON annotations "
+                            "WHEN EXISTS (SELECT 1 FROM image_workflow WHERE image_id = NEW.image_id AND status = 'approved') "
+                            "BEGIN SELECT RAISE(ABORT, 'Image is approved and locked'); END"),
+             QStringLiteral("CREATE TRIGGER IF NOT EXISTS tooth_status_locked_insert BEFORE INSERT ON tooth_status "
+                            "WHEN EXISTS (SELECT 1 FROM image_workflow WHERE image_id = NEW.image_id AND status = 'approved') "
+                            "BEGIN SELECT RAISE(ABORT, 'Image is approved and locked'); END"),
+             QStringLiteral("CREATE TRIGGER IF NOT EXISTS tooth_status_locked_update BEFORE UPDATE ON tooth_status "
+                            "WHEN EXISTS (SELECT 1 FROM image_workflow WHERE image_id = NEW.image_id AND status = 'approved') "
+                            "BEGIN SELECT RAISE(ABORT, 'Image is approved and locked'); END"),
+             QStringLiteral("CREATE TRIGGER IF NOT EXISTS reviews_no_update BEFORE UPDATE ON reviews "
+                            "BEGIN SELECT RAISE(ABORT, 'Reviews are append-only'); END"),
+             QStringLiteral("CREATE TRIGGER IF NOT EXISTS reviews_no_delete BEFORE DELETE ON reviews "
+                            "BEGIN SELECT RAISE(ABORT, 'Reviews are append-only'); END"),
+             QStringLiteral("CREATE TRIGGER IF NOT EXISTS revisions_no_update BEFORE UPDATE ON annotation_revisions "
+                            "BEGIN SELECT RAISE(ABORT, 'Annotation revisions are append-only'); END"),
+             QStringLiteral("CREATE TRIGGER IF NOT EXISTS revisions_no_delete BEFORE DELETE ON annotation_revisions "
+                            "BEGIN SELECT RAISE(ABORT, 'Annotation revisions are append-only'); END"),
+             QStringLiteral("CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_log "
+                            "BEGIN SELECT RAISE(ABORT, 'The audit log is append-only'); END"),
+             QStringLiteral("CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_log "
+                            "BEGIN SELECT RAISE(ABORT, 'The audit log is append-only'); END"),
+         }},
     };
     return all;
 }

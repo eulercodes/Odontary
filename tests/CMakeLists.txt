@@ -21,14 +21,17 @@ add_executable(odontary_tests
     unit/GeometryTest.cpp
     unit/AnnotationValidationTest.cpp
     unit/ImageAdjustmentsTest.cpp
+    unit/WorkflowDomainTest.cpp
     integration/ProjectTest.cpp
     integration/ImportTest.cpp
     integration/AnnotationRepositoryTest.cpp
     integration/AnnotationServiceTest.cpp
+    integration/ReviewServiceTest.cpp
     integration/DicomImportTest.cpp
     gui/MainWindowTest.cpp
     gui/AnnotationUiTest.cpp
     gui/MainWindowAnnotationTest.cpp
+    gui/ReviewWorkflowUiTest.cpp
 )
 target_include_directories(odontary_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(odontary_tests PRIVATE odontary_ui GTest::gtest Qt6::Test)

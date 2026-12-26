@@ -15,8 +15,9 @@ Known gaps: no multiple open images, no zoom-to-box or box navigation shortcuts,
 
 Viewer adjustments (brightness, contrast, gamma, inversion, rotation), FDI dental chart, bounding boxes in normalized image coordinates, pathology categories (caries, impacted teeth, periapical lesions), present/absent/uncertain states, undo and redo, persistent annotations.
 
-## Phase 3 — Clinical validation
-Multi-user identity records, annotator assignment, independent review, disagreement tracking, adjudication, revision history, dataset approval.
+## Phase 3 — Clinical validation (done, with gaps)
+Done: project-local user identities with roles, annotator and reviewer assignment, submission, independent review with enforced independence, accept / reject-with-reason / reviewer edit, disagreement tracking and list, adjudication, return to annotator, image approval with locking (code and database triggers), reopening, append-only review history and audit trail.
+Gaps: no passwords or access control; no comparison of two independent annotators' complete label sets; no user deactivation or deletion; no multi-process locking; review-phase edits are not undoable.
 
 ## Phase 4 — Dataset engineering
 Named datasets, filtering, versioning, patient-level splitting with recorded seeds, class statistics, YOLO / JSON / CSV export with validation, dashboard.

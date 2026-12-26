@@ -13,7 +13,7 @@ Odontary is a research and dataset engineering tool, not a diagnostic system, an
 - Application code does not write image names, hashes or DICOM values to logs.
 - DICOM identifying tags (patient name, ID, birth date, address, other patient names, institution, referring and performing physician, operator, accession number) are detected and the image is flagged. The tag values are not stored in the database.
 - A burned-in text review flag exists per image (always pending in 0.1.0).
-- Audit log for project creation and image import.
+- Audit log for project creation, image import, annotation changes, user and role changes, assignment, submission, review decisions, approval and reopening, each with actor and time.
 - Failed imports remove any files they copied.
 
 ## Not implemented / limitations
@@ -21,7 +21,8 @@ Odontary is a research and dataset engineering tool, not a diagnostic system, an
 - The original file name is stored in the database and shown in the UI; it may itself contain identifiers.
 - Original DICOM files copied into the project retain all their tags.
 - Project folders are not encrypted. Use disk encryption and OS access controls.
-- No user authentication; the actor in the audit log is the fixed value `local-user`.
+- **No authentication.** Users are identity records chosen from a list, with no passwords; they attribute work and enforce independent review for honest workflows but do not protect against someone who can open the project. Use OS permissions and disk encryption. Review decisions, annotation revisions and the audit log are append-only in the database, but a person with direct file access can still replace the whole file.
+- Only one person should have a project open at a time; there is no multi-user locking, and sharing a project folder over a network drive is unsupported.
 - Temporary files: none are created except a short-lived verification copy of a backup inside `backups/`.
 
 ## Reporting

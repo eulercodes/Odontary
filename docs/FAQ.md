@@ -2,7 +2,11 @@
 
 **Does Odontary diagnose anything?** No. It is a research and dataset engineering tool.
 
-**Can I annotate images yet?** Not in 0.1.0. See the roadmap.
+**Can I annotate images and review other people's work?** Yes: bounding-box annotation, review, adjudication and approval are implemented. Dataset export is not; see the roadmap.
+
+**Why can't I approve my own images?** Reviewers, adjudicators and approvers must be different people from the image's annotators. Add a second user under Review → Users…
+
+**Are users secure accounts?** No. They are identity records without passwords; protect projects with operating-system permissions.
 
 **Does it send data anywhere?** No. It has no network functionality.
 

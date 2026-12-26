@@ -5,6 +5,7 @@
 
 #include <QVector>
 
+#include <functional>
 #include <optional>
 
 namespace odontary::app
@@ -13,7 +14,12 @@ namespace odontary::app
 class AnnotationService
 {
   public:
+    using EditGuard = std::function<bool(qint64 imageId, QString* reason)>;
+
     AnnotationService(infra::AnnotationRepository& repository, QString actor);
+
+    void setActor(const QString& actor);
+    void setEditGuard(EditGuard guard);
 
     std::optional<qint64> create(const domain::Annotation& annotation, QString* error);
     bool update(const domain::Annotation& annotation, QString* error);
@@ -32,10 +38,12 @@ class AnnotationService
         std::optional<domain::Annotation> after;
     };
 
+    bool allowed(qint64 imageId, QString* error) const;
     bool applyState(qint64 id, const std::optional<domain::Annotation>& state, QString* error);
 
     infra::AnnotationRepository& m_repo;
     QString m_actor;
+    EditGuard m_guard;
     QVector<Command> m_undo;
     QVector<Command> m_redo;
 };
