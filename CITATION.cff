@@ -9,7 +9,7 @@ authors:
     email: "ehsanasgharzadeh.asg@gmail.com"
 repository-code: "https://github.com/eulercodes/Odontary"
 url: "https://github.com/eulercodes/Odontary"
-license: Apache-2.0
+license: MIT
 version: "0.2.0"
 date-released: "2026-12-22"
 keywords:

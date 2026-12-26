@@ -101,7 +101,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
 ## License
 
-Odontary is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for copyright and third-party components. The sample radiograph in `assets/samples/` is not covered by this license.
+Odontary is licensed under the [MIT License](LICENSE). Third-party components keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The sample radiograph in `assets/samples/` is not covered by this license.
 
 ## Citation
 

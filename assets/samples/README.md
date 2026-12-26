@@ -11,5 +11,5 @@
 ## Scope of use
 
 - Not used by the automated tests. `tests/` uses only generated synthetic images.
-- It is excluded from the project's Apache License 2.0 (see `NOTICE`).
+- It is excluded from the project's MIT License (see `THIRD_PARTY_NOTICES.md`).
 - Do not treat this file as a template for committing patient data: real clinical images must never be added to the repository.

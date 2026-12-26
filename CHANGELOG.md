@@ -2,7 +2,7 @@
 
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [v0.2.0] - 2026-12-22
+## [0.2.0] - 2026-12-22
 
 ### Added
 - Annotation workstation: draw, select, move and resize bounding boxes on the viewer; annotation list and editing panel; present / absent / uncertain findings (absent and uncertain can be recorded without a region); FDI dental chart with per-image tooth status, finding badges and click-to-filter; undo and redo; delete with history.
@@ -35,7 +35,6 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Annotation foundation without UI: FDI tooth model, normalized bounding-box geometry, annotation validation (present/absent/uncertain), schema migration 2 (annotations, revisions, tooth status), annotation repository with optimistic revision checks and soft delete, in-memory undo/redo service.
 - GoogleTest suite (87 tests) using synthetic data only.
 - Sample panoramic radiograph (`assets/samples/`) used in banners, social preview and screenshots; provenance and license unverified.
-- Apache License 2.0 (`LICENSE`) and `NOTICE`.
 
 [Unreleased]: https://github.com/eulercodes/Odontary/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/eulercodes/Odontary/releases/tag/v0.1.0
